@@ -1,0 +1,949 @@
+
+/* =====================================================
+   VEYRIX ADMIN PANEL - COMPLETE THEME
+   Colors: Dark Navy + Electric Blue + Neon Cyan
+   No Purple Theme
+===================================================== */
+
+/* ROOT COLORS */
+:root {
+    --veyrix-bg: #050B20;
+    --veyrix-bg-light: #08152F;
+    --veyrix-panel: #102653;
+    --veyrix-panel-dark: #091A38;
+    --veyrix-blue: #087BFF;
+    --veyrix-cyan: #00D9FF;
+    --veyrix-silver: #DCE8F7;
+    --veyrix-text: #C5D7ED;
+    --veyrix-muted: #8298B5;
+    --veyrix-border: rgba(0, 217, 255, 0.20);
+    --veyrix-success: #00D99A;
+    --veyrix-danger: #FF5268;
+    --veyrix-warning: #FFB547;
+}
+
+/* =====================================================
+   GLOBAL BACKGROUND
+===================================================== */
+
+html,
+body,
+body.page-body {
+    background: var(--veyrix-bg) !important;
+    color: var(--veyrix-text) !important;
+}
+
+body {
+    overflow-x: hidden;
+}
+
+.page-container {
+    background: var(--veyrix-bg) !important;
+}
+
+.main-content {
+    background: var(--veyrix-bg) !important;
+    color: var(--veyrix-text) !important;
+    min-height: 100vh;
+}
+
+.main-content h1,
+.main-content h2,
+.main-content h3,
+.main-content h4,
+.main-content h5,
+.main-content h6 {
+    color: var(--veyrix-silver) !important;
+}
+
+/* =====================================================
+   SIDEBAR MAIN
+===================================================== */
+
+.sidebar-menu {
+    background: linear-gradient(
+        180deg,
+        #08152F 0%,
+        #050B20 100%
+    ) !important;
+
+    border-right: 1px solid var(--veyrix-border) !important;
+}
+
+.sidebar-menu .sidebar-menu-inner {
+    background: transparent !important;
+}
+
+.sidebar-menu #main-menu {
+    background: transparent !important;
+}
+
+.sidebar-menu #main-menu > li {
+    background: transparent !important;
+}
+
+.sidebar-menu #main-menu > li > a {
+    color: var(--veyrix-text) !important;
+    background: transparent !important;
+    border-left: 3px solid transparent !important;
+    transition: all 0.3s ease;
+}
+
+.sidebar-menu #main-menu > li > a:hover {
+    color: var(--veyrix-cyan) !important;
+    background: rgba(8, 123, 255, 0.15) !important;
+    border-left-color: var(--veyrix-cyan) !important;
+}
+
+.sidebar-menu #main-menu > li.active,
+.sidebar-menu #main-menu > li.opened {
+    background: rgba(8, 123, 255, 0.12) !important;
+}
+
+.sidebar-menu #main-menu > li.active > a,
+.sidebar-menu #main-menu > li.opened > a {
+    color: var(--veyrix-cyan) !important;
+    background: rgba(8, 123, 255, 0.15) !important;
+    border-left-color: var(--veyrix-cyan) !important;
+}
+
+/* SIDEBAR ICONS */
+
+.sidebar-menu #main-menu li a i {
+    color: var(--veyrix-cyan) !important;
+}
+
+.sidebar-menu #main-menu li.active > a i {
+    color: var(--veyrix-cyan) !important;
+}
+
+/* SIDEBAR SUBMENU */
+
+.sidebar-menu #main-menu li ul {
+    background: #071329 !important;
+}
+
+.sidebar-menu #main-menu li ul li {
+    background: transparent !important;
+}
+
+.sidebar-menu #main-menu li ul li a {
+    color: #AFC4DF !important;
+    background: transparent !important;
+}
+
+.sidebar-menu #main-menu li ul li a:hover {
+    color: var(--veyrix-cyan) !important;
+    background: rgba(8, 123, 255, 0.15) !important;
+}
+
+.sidebar-menu #main-menu li ul li.active > a {
+    color: var(--veyrix-cyan) !important;
+    background: rgba(8, 123, 255, 0.15) !important;
+}
+
+/* SIDEBAR LOGO AREA */
+
+.sidebar-menu .logo-env {
+    background: #050B20 !important;
+    border-bottom: 1px solid var(--veyrix-border) !important;
+}
+
+/* =====================================================
+   TOP HEADER / NAVBAR
+===================================================== */
+
+.navbar,
+.navbar-default,
+header,
+.navbar-inner {
+    background: #08152F !important;
+    border-bottom: 1px solid var(--veyrix-border) !important;
+}
+
+.navbar a,
+.navbar-default a {
+    color: var(--veyrix-text) !important;
+}
+
+.navbar a:hover,
+.navbar-default a:hover {
+    color: var(--veyrix-cyan) !important;
+}
+
+/* =====================================================
+   MAIN CONTENT
+===================================================== */
+
+.main-content .page-title {
+    background: transparent !important;
+    border-bottom: 1px solid var(--veyrix-border);
+}
+
+.main-content .page-title h1 {
+    color: var(--veyrix-silver) !important;
+}
+
+/* =====================================================
+   DASHBOARD CARDS
+===================================================== */
+
+.main-content .tile-stats {
+    background: linear-gradient(
+        135deg,
+        #102653,
+        #08152F
+    ) !important;
+
+    border: 1px solid var(--veyrix-border) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.25) !important;
+    transition: all 0.3s ease;
+    overflow: hidden;
+}
+
+.main-content .tile-stats:hover {
+    border-color: var(--veyrix-cyan) !important;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(8, 123, 255, 0.15) !important;
+}
+
+.main-content .tile-stats h3,
+.main-content .tile-stats h4 {
+    color: var(--veyrix-silver) !important;
+}
+
+.main-content .tile-stats p {
+    color: var(--veyrix-text) !important;
+}
+
+.main-content .tile-stats .num {
+    color: var(--veyrix-cyan) !important;
+}
+
+.main-content .tile-blue,
+.main-content .tile-green {
+    background: linear-gradient(
+        135deg,
+        #102653,
+        #08152F
+    ) !important;
+}
+
+/* =====================================================
+   PANELS
+===================================================== */
+
+.main-content .panel {
+    background: var(--veyrix-panel) !important;
+    border: 1px solid var(--veyrix-border) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.20) !important;
+}
+
+.main-content .panel-heading {
+    background: var(--veyrix-bg-light) !important;
+    color: var(--veyrix-silver) !important;
+    border-bottom: 1px solid var(--veyrix-border) !important;
+}
+
+.main-content .panel-title {
+    color: var(--veyrix-silver) !important;
+}
+
+.main-content .panel-body {
+    background: transparent !important;
+    color: var(--veyrix-text) !important;
+}
+
+/* =====================================================
+   TABLES
+===================================================== */
+
+.main-content table {
+    background: var(--veyrix-panel) !important;
+    color: var(--veyrix-text) !important;
+}
+
+.main-content table thead th {
+    background: var(--veyrix-bg-light) !important;
+    color: var(--veyrix-cyan) !important;
+    border-color: var(--veyrix-border) !important;
+}
+
+.main-content table tbody tr {
+    background: var(--veyrix-panel) !important;
+}
+
+.main-content table tbody tr:nth-child(even) {
+    background: #0C2044 !important;
+}
+
+.main-content table tbody td {
+    color: var(--veyrix-text) !important;
+    border-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+.main-content table tbody tr:hover {
+    background: rgba(8, 123, 255, 0.12) !important;
+}
+
+/* =====================================================
+   FORM ELEMENTS
+===================================================== */
+
+.main-content .form-control,
+.main-content input,
+.main-content select,
+.main-content textarea {
+    background: #08152F !important;
+    color: var(--veyrix-silver) !important;
+    border: 1px solid var(--veyrix-border) !important;
+    border-radius: 7px !important;
+}
+
+.main-content .form-control:focus,
+.main-content input:focus,
+.main-content select:focus,
+.main-content textarea:focus {
+    border-color: var(--veyrix-cyan) !important;
+    box-shadow: 0 0 0 3px rgba(0, 217, 255, 0.10) !important;
+    outline: none !important;
+}
+
+.main-content input::placeholder,
+.main-content textarea::placeholder {
+    color: var(--veyrix-muted) !important;
+}
+
+.main-content label {
+    color: var(--veyrix-text) !important;
+}
+
+/* =====================================================
+   BUTTONS
+===================================================== */
+
+.main-content .btn-primary {
+    background: linear-gradient(
+        90deg,
+        #087BFF,
+        #00BFEF
+    ) !important;
+
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 7px !important;
+    transition: all 0.3s ease;
+}
+
+.main-content .btn-primary:hover {
+    background: linear-gradient(
+        90deg,
+        #0065DD,
+        #00D9FF
+    ) !important;
+
+    box-shadow: 0 4px 15px rgba(0, 217, 255, 0.25);
+}
+
+.main-content .btn-success {
+    background: var(--veyrix-success) !important;
+    color: #041B19 !important;
+    border: none !important;
+}
+
+.main-content .btn-danger {
+    background: var(--veyrix-danger) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+}
+
+.main-content .btn-warning {
+    background: var(--veyrix-warning) !important;
+    color: #172033 !important;
+    border: none !important;
+}
+
+/* =====================================================
+   ALERTS
+===================================================== */
+
+.main-content .alert-success {
+    background: rgba(0, 217, 154, 0.12) !important;
+    color: var(--veyrix-success) !important;
+    border: 1px solid rgba(0, 217, 154, 0.30) !important;
+}
+
+.main-content .alert-danger {
+    background: rgba(255, 82, 104, 0.12) !important;
+    color: #FF8494 !important;
+    border: 1px solid rgba(255, 82, 104, 0.30) !important;
+}
+
+.main-content .alert-warning {
+    background: rgba(255, 181, 71, 0.12) !important;
+    color: var(--veyrix-warning) !important;
+    border: 1px solid rgba(255, 181, 71, 0.30) !important;
+}
+
+/* =====================================================
+   LINKS
+===================================================== */
+
+.main-content a {
+    color: var(--veyrix-cyan);
+}
+
+.main-content a:hover {
+    color: #FFFFFF;
+}
+
+/* =====================================================
+   PAGINATION
+===================================================== */
+
+.main-content .pagination > li > a,
+.main-content .pagination > li > span {
+    background: var(--veyrix-panel) !important;
+    color: var(--veyrix-text) !important;
+    border-color: var(--veyrix-border) !important;
+}
+
+.main-content .pagination > .active > a,
+.main-content .pagination > .active > span {
+    background: var(--veyrix-blue) !important;
+    color: #FFFFFF !important;
+    border-color: var(--veyrix-blue) !important;
+}
+
+/* =====================================================
+   DROPDOWN
+===================================================== */
+
+.dropdown-menu {
+    background: #08152F !important;
+    border: 1px solid var(--veyrix-border) !important;
+}
+
+.dropdown-menu > li > a {
+    color: var(--veyrix-text) !important;
+}
+
+.dropdown-menu > li > a:hover {
+    background: rgba(8, 123, 255, 0.15) !important;
+    color: var(--veyrix-cyan) !important;
+}
+
+/* =====================================================
+   TEXT COLORS
+===================================================== */
+
+.text-muted {
+    color: var(--veyrix-muted) !important;
+}
+
+.text-primary {
+    color: var(--veyrix-cyan) !important;
+}
+
+.text-success {
+    color: var(--veyrix-success) !important;
+}
+
+.text-danger {
+    color: var(--veyrix-danger) !important;
+}
+
+/* =====================================================
+   FOOTER
+===================================================== */
+
+footer,
+.footer {
+    background: var(--veyrix-bg-light) !important;
+    color: var(--veyrix-muted) !important;
+    border-top: 1px solid var(--veyrix-border) !important;
+}
+
+/* =====================================================
+   SCROLLBAR
+===================================================== */
+
+.sidebar-menu::-webkit-scrollbar,
+.main-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar-menu::-webkit-scrollbar-track,
+.main-content::-webkit-scrollbar-track {
+    background: var(--veyrix-bg);
+}
+
+.sidebar-menu::-webkit-scrollbar-thumb,
+.main-content::-webkit-scrollbar-thumb {
+    background: var(--veyrix-blue);
+    border-radius: 10px;
+}
+
+/* =====================================================
+   MOBILE RESPONSIVE
+===================================================== */
+
+@media (max-width: 991px) {
+
+    .sidebar-menu {
+        background: #08152F !important;
+    }
+
+    .main-content {
+        background: var(--veyrix-bg) !important;
+    }
+
+    .main-content .tile-stats {
+        margin-bottom: 15px;
+    }
+
+    .main-content .panel {
+        margin-bottom: 15px;
+    }
+
+}
+
+@media (max-width: 767px) {
+
+    .main-content {
+        padding: 15px !important;
+    }
+
+    .main-content .page-title h1 {
+        font-size: 20px !important;
+    }
+
+    .main-content .tile-stats {
+        border-radius: 10px !important;
+    }
+
+    .main-content table {
+        min-width: 600px;
+    }
+
+}
+
+/* =====================================================
+   ACCESSIBILITY
+===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
+/* =====================================================
+   VEYRIX USER PANEL — NAVY THEME (pc-sidebar / pc-header layout)
+   Same look as veyrix-admin-theme.css, applied to users/master.blade.php
+   pages (dashboard included). Replaces the old purple palette.
+
+   Every rule is scoped to body:has(.pc-header-brand) — that element only
+   exists in users/master.blade.php's header, so the admin panel (which
+   also loads this file) and the auth pages are NOT affected.
+   CSS only: no Blade, PHP, JS or database changes.
+===================================================== */
+
+/* ---------- Palette: re-declare the --gt-* / --bs-* / --pc-* variables
+   that gold-theme.css + veyrix-base.css set ---------- */
+body:has(.pc-header-brand) {
+    --vxu-bg: #050B20;
+    --vxu-bg-2: #08152F;
+    --vxu-card: #061747;
+    --vxu-panel: #102653;
+    --vxu-blue: #087BFF;
+    --vxu-cyan: #00D9FF;
+    --vxu-sky: #38bdf8;
+    --vxu-silver: #DCE8F7;
+    --vxu-text: #C5D7ED;
+    --vxu-muted: #8298B5;
+    --vxu-border: rgba(56, 189, 248, .30);
+    --vxu-ok: #00D99A;
+    --vxu-bad: #FF5268;
+    --vxu-warn: #FFB547;
+
+    --gt-bg: #050B20;
+    --gt-bg-elevated: #08152F;
+    --gt-card-bg: #061747;
+    --gt-card-border: rgba(56, 189, 248, .30);
+    --gt-sidebar-bg: #08152F;
+    --gt-header-bg: #08152F;
+    --gt-gold-1: #00D9FF;
+    --gt-gold-2: #087BFF;
+    --gt-gold-3: #0B3C8F;
+    --gt-gold-2-rgb: 8, 123, 255;
+    --gt-text: #C5D7ED;
+    --gt-text-muted: #8298B5;
+    --gt-heading: #DCE8F7;
+    --gt-border: rgba(56, 189, 248, .22);
+    --gt-border-light: rgba(56, 189, 248, .38);
+    --gt-info: #38bdf8;
+    --gt-info-rgb: 56, 189, 248;
+
+    --bs-body-bg: #050B20;
+    --bs-body-bg-rgb: 5, 11, 32;
+    --bs-body-color: #C5D7ED;
+    --bs-body-color-rgb: 197, 215, 237;
+    --bs-heading-color: #DCE8F7;
+    --bs-border-color: rgba(56, 189, 248, .22);
+    --bs-emphasis-color: #DCE8F7;
+    --bs-secondary-color: #8298B5;
+    --bs-secondary-color-rgb: 130, 152, 181;
+    --bs-secondary-bg: #08152F;
+    --bs-secondary-bg-rgb: 8, 21, 47;
+    --bs-tertiary-bg: #08152F;
+    --bs-tertiary-bg-rgb: 8, 21, 47;
+    --bs-blue: #087BFF;
+    --bs-primary: #087BFF;
+    --bs-primary-rgb: 8, 123, 255;
+    --bs-primary-light: rgba(8, 123, 255, .14);
+    --bs-link-color: #00D9FF;
+    --bs-link-color-rgb: 0, 217, 255;
+    --bs-link-hover-color: #ffffff;
+    --bs-info: #38bdf8;
+    --bs-info-rgb: 56, 189, 248;
+    --dt-row-selected: 8, 123, 255;
+
+    --pc-heading-color: #DCE8F7;
+    --pc-active-background: rgba(8, 123, 255, .15);
+    --pc-sidebar-background: #08152F;
+    --pc-sidebar-color: #C5D7ED;
+    --pc-sidebar-color-rgb: 197, 215, 237;
+    --pc-sidebar-active-color: #00D9FF;
+    --pc-sidebar-caption-color: #38bdf8;
+    --pc-sidebar-border: 1px solid rgba(56, 189, 248, .30);
+    --pc-sidebar-user-background: #061747;
+    --pc-header-background: #08152F;
+    --pc-header-color: #C5D7ED;
+    --pc-header-submenu-background: #08152F;
+    --pc-header-submenu-color: #C5D7ED;
+    --pc-card-box-shadow: 0 10px 26px rgba(0, 0, 0, .28);
+
+    background: var(--vxu-bg) !important;
+    color: var(--vxu-text);
+}
+html:has(.pc-header-brand) { background: #050B20 !important; }
+body:has(.pc-header-brand) .pc-container { background: transparent !important; }
+
+/* Floating background glow balls: purple/pink -> blue/cyan */
+body:has(.pc-header-brand) .ball {
+    background: linear-gradient(259.53deg, rgba(0, 217, 255, .22) 6.53%, rgba(8, 123, 255, .20) 95.34%) !important;
+}
+
+body:has(.pc-header-brand) .pc-content h1, body:has(.pc-header-brand) .pc-content h2,
+body:has(.pc-header-brand) .pc-content h3, body:has(.pc-header-brand) .pc-content h4,
+body:has(.pc-header-brand) .pc-content h5, body:has(.pc-header-brand) .pc-content h6 { color: var(--vxu-silver); }
+body:has(.pc-header-brand) .pc-content a:not(.btn):not(.fx-mobile-tab) { color: var(--vxu-cyan); }
+body:has(.pc-header-brand) .pc-content a:not(.btn):not(.fx-mobile-tab):hover { color: #fff; }
+
+/* ---------- Sidebar ---------- */
+body:has(.pc-header-brand) .pc-sidebar {
+    background: linear-gradient(180deg, #08152F 0%, #050B20 100%) !important;
+    border-right: 1px solid var(--vxu-border) !important;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, .35);
+}
+body:has(.pc-header-brand) .pc-sidebar .navbar-wrapper { background: transparent !important; }
+
+body:has(.pc-header-brand) .pc-sidebar .m-header {
+    height: auto !important; min-height: 84px; padding: 14px 18px !important;
+    display: flex; align-items: center; justify-content: center;
+    background: #050B20 !important; border-bottom: 1px solid var(--vxu-border);
+}
+body:has(.pc-header-brand) .pc-sidebar .m-header .b-brand { display: flex; align-items: center; justify-content: center; width: 100%; }
+body:has(.pc-header-brand) .pc-sidebar .m-header .vx-logo-link { display: flex; align-items: center; justify-content: center; width: 100%; text-decoration: none !important; }
+body:has(.pc-header-brand) .pc-sidebar .m-header .vx-logo {
+    display: block !important; width: auto !important; max-width: 100% !important; height: 56px !important;
+    object-fit: contain; filter: drop-shadow(0 0 10px rgba(56, 189, 248, .45));
+}
+
+body:has(.pc-header-brand) .pc-sidebar .pc-user-card {
+    background: linear-gradient(145deg, rgba(45, 115, 255, .22), rgba(6, 23, 71, .9)) !important;
+    border: 1px solid var(--vxu-border) !important; border-radius: 14px !important;
+}
+body:has(.pc-header-brand) .pc-sidebar .pc-user-card h6 { color: var(--vxu-silver) !important; }
+body:has(.pc-header-brand) .pc-sidebar .pc-user-card small,
+body:has(.pc-header-brand) .pc-sidebar .pc-user-card .text-muted,
+body:has(.pc-header-brand) .pc-sidebar .pc-user-card .btn-link-secondary { color: var(--vxu-muted) !important; }
+
+body:has(.pc-header-brand) .pc-sidebar .pc-caption label { color: var(--vxu-sky) !important; }
+body:has(.pc-header-brand) .pc-sidebar .pc-navbar .pc-link {
+    color: var(--vxu-text) !important; border-left: 3px solid transparent; border-radius: 0 10px 10px 0;
+    transition: all .25s ease;
+}
+body:has(.pc-header-brand) .pc-sidebar .pc-navbar .pc-link .pc-micon,
+body:has(.pc-header-brand) .pc-sidebar .pc-navbar .pc-link .pc-micon i,
+body:has(.pc-header-brand) .pc-sidebar .pc-navbar .pc-link .pc-micon svg { color: var(--vxu-cyan) !important; }
+body:has(.pc-header-brand) .pc-sidebar .pc-navbar .pc-link:hover {
+    color: var(--vxu-cyan) !important; background: rgba(8, 123, 255, .15) !important; border-left-color: var(--vxu-cyan);
+}
+body:has(.pc-header-brand) .pc-sidebar .pc-navbar .pc-item.active > .pc-link,
+body:has(.pc-header-brand) .pc-sidebar .pc-navbar .pc-link.active {
+    color: #fff !important; background: linear-gradient(90deg, rgba(8, 123, 255, .35), rgba(8, 123, 255, .05)) !important;
+    border-left-color: var(--vxu-cyan); box-shadow: inset 0 0 18px rgba(0, 217, 255, .08);
+}
+body:has(.pc-header-brand) .pc-sidebar .pc-navbar .pc-item.active > .pc-link .pc-micon,
+body:has(.pc-header-brand) .pc-sidebar .pc-navbar .pc-item.active > .pc-link .pc-micon svg { color: #fff !important; filter: drop-shadow(0 0 6px var(--vxu-cyan)); }
+body:has(.pc-header-brand) .pc-sidebar .pc-submenu { background: rgba(5, 11, 32, .55) !important; }
+body:has(.pc-header-brand) .pc-sidebar .pc-submenu .pc-link { color: #AFC4DF !important; }
+body:has(.pc-header-brand) .pc-sidebar .pc-submenu .pc-link:hover,
+body:has(.pc-header-brand) .pc-sidebar .pc-submenu .pc-item.active > .pc-link { color: var(--vxu-cyan) !important; }
+
+/* ---------- Header ---------- */
+body:has(.pc-header-brand) .pc-header {
+    background: #08152F !important; border-bottom: 1px solid var(--vxu-border);
+    box-shadow: 0 2px 14px rgba(0, 0, 0, .3);
+    --pc-header-color: var(--vxu-text);
+}
+body:has(.pc-header-brand) .pc-header .pc-head-link { color: var(--vxu-text) !important; }
+body:has(.pc-header-brand) .pc-header .pc-head-link:hover { color: var(--vxu-cyan) !important; }
+body:has(.pc-header-brand) .pc-header .pc-header-brand-text {
+    background: linear-gradient(90deg, #0B3C8F, #087BFF 30%, #ffffff 50%, #00D9FF 70%, #0B3C8F) !important;
+    background-size: 200% auto !important;
+    -webkit-background-clip: text !important; background-clip: text !important;
+}
+body:has(.pc-header-brand) .dropdown-menu {
+    background: #08152F !important; border: 1px solid var(--vxu-border) !important; box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+    color: var(--vxu-text);
+}
+body:has(.pc-header-brand) .dropdown-menu .dropdown-header h5,
+body:has(.pc-header-brand) .dropdown-menu h6 { color: var(--vxu-silver) !important; }
+body:has(.pc-header-brand) .dropdown-menu .dropdown-item { color: var(--vxu-text) !important; }
+body:has(.pc-header-brand) .dropdown-menu .dropdown-item:hover { background: rgba(8, 123, 255, .18) !important; color: var(--vxu-cyan) !important; }
+
+/* ---------- Cards / panels ---------- */
+body:has(.pc-header-brand) .pc-content .card {
+    background-color: var(--vxu-card) !important;
+    background-image: linear-gradient(150deg, rgba(45, 115, 255, .18), rgba(6, 23, 71, 0) 62%) !important;
+    border: 1px solid var(--vxu-border) !important; border-radius: 16px !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .28); color: var(--vxu-text);
+    --bs-card-box-shadow: 0 10px 26px rgba(0, 0, 0, .28);
+}
+body:has(.pc-header-brand) .pc-content .card-header { background: rgba(8, 21, 47, .8) !important; color: var(--vxu-silver); border-bottom: 1px solid var(--vxu-border) !important; }
+
+/* ---------- Tables ---------- */
+body:has(.pc-header-brand) .pc-content .table { --bs-table-bg: transparent; --bs-table-color: var(--vxu-text); --bs-table-hover-bg: rgba(8, 123, 255, .14); color: var(--vxu-text); border-color: rgba(255, 255, 255, .08); }
+body:has(.pc-header-brand) .pc-content .table thead th { background: var(--vxu-bg-2) !important; color: var(--vxu-cyan) !important; border-color: var(--vxu-border) !important; }
+body:has(.pc-header-brand) .pc-content .table tbody tr:nth-child(even) > * { background: rgba(255, 255, 255, .03) !important; }
+body:has(.pc-header-brand) .pc-content .table tbody tr:hover > * { background: rgba(8, 123, 255, .14) !important; }
+body:has(.pc-header-brand) .pc-content .table td, body:has(.pc-header-brand) .pc-content .table th { border-color: rgba(255, 255, 255, .07) !important; }
+body:has(.pc-header-brand) .dataTables_wrapper, body:has(.pc-header-brand) .dataTables_wrapper label, body:has(.pc-header-brand) .dataTables_info { color: var(--vxu-muted) !important; }
+
+/* ---------- Forms ---------- */
+body:has(.pc-header-brand) .pc-content .form-control, body:has(.pc-header-brand) .pc-content .form-select,
+body:has(.pc-header-brand) .pc-content input:not([type=checkbox]):not([type=radio]), body:has(.pc-header-brand) .pc-content select, body:has(.pc-header-brand) .pc-content textarea {
+    background: var(--vxu-bg-2) !important; color: var(--vxu-silver) !important;
+    border: 1px solid var(--vxu-border) !important; border-radius: 10px !important;
+}
+body:has(.pc-header-brand) .pc-content .form-control:focus, body:has(.pc-header-brand) .pc-content .form-select:focus {
+    border-color: var(--vxu-cyan) !important; box-shadow: 0 0 0 3px rgba(0, 217, 255, .12) !important; outline: none;
+}
+body:has(.pc-header-brand) .pc-content ::placeholder { color: var(--vxu-muted) !important; }
+body:has(.pc-header-brand) .pc-content label, body:has(.pc-header-brand) .pc-content .form-label { color: var(--vxu-text); }
+body:has(.pc-header-brand) .form-check-input { background-color: var(--vxu-bg-2); border-color: var(--vxu-border); }
+body:has(.pc-header-brand) .form-check-input:checked { background-color: var(--vxu-blue); border-color: var(--vxu-blue); }
+body:has(.pc-header-brand) .form-check-input:focus { border-color: var(--vxu-cyan); box-shadow: 0 0 0 .2rem rgba(0, 217, 255, .2); }
+
+/* ---------- Buttons ---------- */
+body:has(.pc-header-brand) .btn-primary {
+    --bs-btn-focus-shadow-rgb: 0, 217, 255;
+    background: linear-gradient(90deg, #2d73ff, #1ab6ff) !important; color: #fff !important; border: 0 !important; border-radius: 10px;
+}
+body:has(.pc-header-brand) .btn-primary:hover { box-shadow: 0 4px 16px rgba(0, 217, 255, .3); }
+body:has(.pc-header-brand) .btn-info { background: linear-gradient(90deg, #087BFF, #00D9FF) !important; color: #fff !important; border: 0 !important; }
+body:has(.pc-header-brand) .pc-content .btn-success { background: var(--vxu-ok) !important; color: #041B19 !important; border: 0 !important; }
+body:has(.pc-header-brand) .pc-content .btn-danger { background: var(--vxu-bad) !important; color: #fff !important; border: 0 !important; }
+body:has(.pc-header-brand) .pc-content .btn-warning { background: var(--vxu-warn) !important; color: #172033 !important; border: 0 !important; }
+body:has(.pc-header-brand) .btn-light-primary,
+body:has(.pc-header-brand) .bg-light-primary,
+body:has(.pc-header-brand) .badge.bg-light-primary { background: rgba(8, 123, 255, .16) !important; border-color: rgba(8, 123, 255, .16) !important; color: var(--vxu-cyan) !important; }
+body:has(.pc-header-brand) .bg-primary { background-color: var(--vxu-blue) !important; }
+
+/* ---------- Alerts / badges / pagination ---------- */
+body:has(.pc-header-brand) .alert-primary,
+body:has(.pc-header-brand) .alert-info { --bs-alert-color: var(--vxu-cyan); --bs-alert-bg: rgba(8, 123, 255, .14); --bs-alert-border-color: rgba(56, 189, 248, .32); }
+body:has(.pc-header-brand) .pc-content .alert-success { background: rgba(0, 217, 154, .12) !important; color: var(--vxu-ok) !important; border: 1px solid rgba(0, 217, 154, .3) !important; }
+body:has(.pc-header-brand) .pc-content .alert-danger { background: rgba(255, 82, 104, .12) !important; color: #FF8494 !important; border: 1px solid rgba(255, 82, 104, .3) !important; }
+body:has(.pc-header-brand) .pc-content .alert-warning { background: rgba(255, 181, 71, .12) !important; color: var(--vxu-warn) !important; border: 1px solid rgba(255, 181, 71, .3) !important; }
+body:has(.pc-header-brand) .pc-content .page-link { background: var(--vxu-panel) !important; color: var(--vxu-text) !important; border-color: var(--vxu-border) !important; }
+body:has(.pc-header-brand) .pc-content .page-item.active .page-link { background: var(--vxu-blue) !important; color: #fff !important; border-color: var(--vxu-blue) !important; }
+body:has(.pc-header-brand) .text-muted { color: var(--vxu-muted) !important; }
+
+/* ---------- Footer ---------- */
+body:has(.pc-header-brand) .pc-footer { background: var(--vxu-bg-2) !important; color: var(--vxu-muted) !important; border-top: 1px solid var(--vxu-border) !important; }
+body:has(.pc-header-brand) .pc-footer a { color: var(--vxu-cyan); }
+
+/* ---------- Mobile bottom tabs ---------- */
+body:has(.pc-header-brand) .fx-mobile-tabs {
+    background: rgba(8, 21, 47, .96) !important;
+    border-color: var(--vxu-border) !important;
+}
+body:has(.pc-header-brand) .fx-mobile-tab { color: var(--vxu-muted); }
+body:has(.pc-header-brand) .fx-mobile-tab.active {
+    color: #fff !important;
+    background: linear-gradient(135deg, rgba(8, 123, 255, .45), rgba(0, 217, 255, .14)) !important;
+    box-shadow: inset 0 0 0 1px rgba(0, 217, 255, .55), 0 0 18px rgba(0, 217, 255, .16) !important;
+}
+
+/* ---------- Success popup (cute-alert): purple gradient -> blue/cyan ---------- */
+body:has(.pc-header-brand) .alert-frame { box-shadow: 0 12px 40px rgba(0, 0, 0, .35), 0 0 0 1px rgba(56, 189, 248, .2); }
+body:has(.pc-header-brand) .alert-header.success-bg { background: linear-gradient(120deg, #0B3C8F 0%, #087BFF 50%, #00D9FF 100%) !important; }
+body:has(.pc-header-brand) .alert-button.success-bg.success-btn { background: linear-gradient(120deg, #087BFF, #00D9FF) !important; }
+body:has(.pc-header-brand) .success-timer { background: linear-gradient(90deg, #087BFF, #00D9FF) !important; }
+
+/* =====================================================
+   DASHBOARD (users/dashboard.blade.php) — fx-* blocks
+===================================================== */
+/* Welcome banner */
+body:has(.pc-header-brand) .fx-hero {
+    background: linear-gradient(120deg, #0B3C8F 0%, #087BFF 55%, #00D9FF 100%) !important;
+    box-shadow: 0 8px 28px rgba(8, 123, 255, .35) !important;
+}
+
+/* Account summary strip */
+body:has(.pc-header-brand) .fx-dashboard-intro {
+    border-color: var(--vxu-border) !important;
+    background: radial-gradient(circle at 0 0, rgba(0, 217, 255, .16), transparent 42%), linear-gradient(135deg, #0B2A66, #061747 72%) !important;
+}
+body:has(.pc-header-brand) .fx-dashboard-avatar {
+    background: linear-gradient(145deg, #2d73ff, #1ab6ff) !important;
+    box-shadow: 0 0 24px rgba(56, 189, 248, .5) !important;
+}
+body:has(.pc-header-brand) .fx-dashboard-id { color: var(--vxu-muted) !important; }
+body:has(.pc-header-brand) .fx-dashboard-name-row .fx-id-copy {
+    border-color: rgba(56, 189, 248, .4) !important;
+    background: rgba(8, 123, 255, .2) !important;
+    color: #7fdcff !important;
+}
+body:has(.pc-header-brand) .fx-status { background: rgba(5, 11, 32, .55) !important; }
+
+/* Section headings */
+body:has(.pc-header-brand) .fx-section-heading { color: #AFC4DF !important; }
+body:has(.pc-header-brand) .fx-section-heading::before {
+    background: linear-gradient(90deg, #087BFF, #00D9FF) !important;
+    box-shadow: 0 0 12px rgba(0, 217, 255, .7) !important;
+}
+body:has(.pc-header-brand) .fx-section-heading::after { background: linear-gradient(90deg, rgba(56, 189, 248, .55), transparent) !important; }
+
+/* Cards hover */
+body:has(.pc-header-brand) .fx-stat-card:hover,
+body:has(.pc-header-brand) .fx-referral-card:hover {
+    border-color: rgba(0, 217, 255, .6) !important;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .4), 0 0 0 1px rgba(0, 217, 255, .15) !important;
+}
+/* My Income card keeps the same flat navy as the other 3 top cards */
+body:has(.pc-header-brand) .fx-top-cards .fx-income-card.card { background-image: none !important; }
+
+/* Accent colours: violet -> blue, pink -> cyan (blue/teal stay) */
+body:has(.pc-header-brand) .fx-stat-card.accent-violet::after { background: linear-gradient(90deg, #087BFF, transparent) !important; }
+body:has(.pc-header-brand) .fx-stat-card.accent-pink::after { background: linear-gradient(90deg, #00D9FF, transparent) !important; }
+body:has(.pc-header-brand) .accent-violet .fx-icon-badge { background: rgba(8, 123, 255, .18) !important; color: #3a95ff !important; }
+body:has(.pc-header-brand) .accent-pink .fx-icon-badge { background: rgba(0, 217, 255, .16) !important; color: #00D9FF !important; }
+body:has(.pc-header-brand) .fx-stat-card .fx-value.text-gold { text-shadow: 0 0 14px rgba(0, 217, 255, .5) !important; }
+
+/* Info icon, copy buttons, fields */
+body:has(.pc-header-brand) .fx-info-icon { background: rgba(8, 123, 255, .18); color: #7fdcff; }
+body:has(.pc-header-brand) .fx-copy-btn { background: linear-gradient(120deg, #2d73ff, #1ab6ff) !important; color: #fff; }
+body:has(.pc-header-brand) .fx-field { background: rgba(5, 11, 32, .45) !important; border-color: var(--vxu-border) !important; }
+body:has(.pc-header-brand) .fx-avatar { border-color: rgba(56, 189, 248, .55) !important; box-shadow: 0 0 18px rgba(56, 189, 248, .25) !important; }
+body:has(.pc-header-brand) .fx-weekly-row { border-bottom-color: rgba(56, 189, 248, .22) !important; }
+body:has(.pc-header-brand) .fx-weekly-row:last-child { border-bottom: 0 !important; }
+
+/* =====================================================
+   DASHBOARD TOP 4 CARDS — bigger text + Weekly cards show only
+   "Status" and "Total Won" (other rows hidden with CSS only; the
+   Blade markup and its values are untouched).
+===================================================== */
+/* Header: let the subtitle wrap instead of cutting it off */
+body:has(.pc-header-brand) .fx-top-cards .fx-info-head { height: auto !important; min-height: 19cqw; }
+body:has(.pc-header-brand) .fx-top-cards .fx-info-title { font-size: 6.8cqw !important; line-height: 1.2; }
+body:has(.pc-header-brand) .fx-top-cards .fx-info-sub { font-size: 4.6cqw !important; line-height: 1.3; white-space: normal !important; }
+
+/* My Income + Direct Referral figures */
+body:has(.pc-header-brand) .fx-top-cards .fx-income-label { font-size: 5.8cqw !important; }
+body:has(.pc-header-brand) .fx-top-cards .fx-income-amount { font-size: 14cqw !important; font-weight: 700; }
+body:has(.pc-header-brand) .fx-top-cards .fx-withdraw-btn { font-size: 6cqw !important; padding: 3.2cqw 3cqw !important; }
+
+/* Weekly Reward + Weekly Lottery: keep row 1 (Status) and row 4 (Total Won) */
+body:has(.pc-header-brand) .fx-top-cards .fx-weekly-card .fx-weekly-row:not(:nth-child(1)):not(:nth-child(4)) { display: none !important; }
+body:has(.pc-header-brand) .fx-top-cards .fx-weekly-card .fx-weekly-row { padding: 3.5cqw 0 !important; }
+body:has(.pc-header-brand) .fx-top-cards .fx-weekly-card .fx-weekly-row:nth-child(4) { border-bottom: 0 !important; padding-bottom: 0 !important; }
+body:has(.pc-header-brand) .fx-top-cards .fx-weekly-key { font-size: 5.6cqw !important; }
+body:has(.pc-header-brand) .fx-top-cards .fx-weekly-val { font-size: 7.4cqw !important; }
+
+/* =====================================================
+   MOBILE — remove the empty gap between the last cards and the footer /
+   bottom tabs. Gap came from: .pc-container padding-bottom 88px (master
+   inline style) + footer margin-top 50px vs container top shift 74px +
+   the last row's mb-3. The footer keeps its own 96px bottom padding, so
+   nothing is hidden behind the fixed bottom tabs.
+===================================================== */
+@media (max-width: 767.98px) {
+    body:has(.pc-header-brand) .pc-container { padding-bottom: 0 !important; }
+    body:has(.pc-header-brand) .pc-container .pc-content { padding-bottom: 12px !important; }
+    body:has(.pc-header-brand) .pc-container .pc-content > .row:last-child { margin-bottom: 0 !important; }
+    body:has(.pc-header-brand) .pc-footer { margin-top: 74px !important; }
+}
+
+/* =====================================================
+   MOBILE — larger text in the dashboard cards (amounts larger than labels).
+   On a phone the top cards are only ~150-170px wide, so the cqw sizes used
+   on desktop become ~7-11px. Below 768px fixed px sizes are used instead,
+   the cards grow with their content (no forced square), titles/rows may wrap.
+===================================================== */
+@media (max-width: 767.98px) {
+    /* 2 cards per row on all phone/tablet-portrait widths */
+    body:has(.pc-header-brand) .fx-top4.row { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .65rem !important; }
+    body:has(.pc-header-brand) .fx-top-cards .card { aspect-ratio: auto !important; height: 100% !important; }
+    body:has(.pc-header-brand) .fx-top-cards .card .card-body { padding: 12px !important; gap: 10px !important; }
+
+    /* Card header */
+    body:has(.pc-header-brand) .fx-top-cards .fx-info-head { min-height: 0 !important; gap: 8px !important; align-items: flex-start !important; }
+    body:has(.pc-header-brand) .fx-top-cards .fx-info-icon { width: 38px !important; height: 34px !important; }
+    body:has(.pc-header-brand) .fx-top-cards .fx-weekly-card .fx-info-icon img,
+    body:has(.pc-header-brand) .fx-top-cards .fx-direct-tree .fx-info-icon img { width: 34px !important; height: auto !important; }
+    body:has(.pc-header-brand) .fx-top-cards .fx-info-title { font-size: 15px !important; line-height: 1.2 !important; white-space: normal !important; }
+    body:has(.pc-header-brand) .fx-top-cards .fx-info-sub { font-size: 11.5px !important; line-height: 1.3 !important; margin-top: 2px !important; }
+
+    /* My Income + Direct Referral: label above, big amount below */
+    body:has(.pc-header-brand) .fx-top-cards .fx-income-total { display: flex !important; flex-direction: column; gap: 2px; }
+    body:has(.pc-header-brand) .fx-top-cards .fx-income-label { font-size: 13px !important; }
+    body:has(.pc-header-brand) .fx-top-cards .fx-income-amount { font-size: 28px !important; font-weight: 700 !important; line-height: 1.1 !important; word-break: break-all; }
+    body:has(.pc-header-brand) .fx-top-cards .fx-withdraw-btn { font-size: 14px !important; padding: 9px 8px !important; gap: 4px !important; }
+
+    /* Weekly Reward + Weekly Lottery rows */
+    body:has(.pc-header-brand) .fx-top-cards .fx-weekly-card .fx-weekly-row { padding: 8px 0 !important; gap: 6px !important; flex-wrap: wrap; white-space: normal !important; }
+    body:has(.pc-header-brand) .fx-top-cards .fx-weekly-key { font-size: 12px !important; }
+    body:has(.pc-header-brand) .fx-top-cards .fx-weekly-val { font-size: 16px !important; margin-left: auto; text-align: right; }
+
+    /* Small stat cards below (System ID, Current Slot, Vault Balance, ...) */
+    body:has(.pc-header-brand) .fx-stat-card:not(.fx-weekly-card):not(.fx-direct-tree) .card-body { padding: 14px 14px 16px !important; }
+    body:has(.pc-header-brand) .fx-stat-card .fx-icon-badge { width: 34px !important; height: 34px !important; font-size: 1.05rem !important; margin-bottom: 10px !important; }
+    body:has(.pc-header-brand) .fx-stat-card .fx-label { font-size: 13px !important; line-height: 1.3 !important; margin-bottom: 4px !important; }
+    body:has(.pc-header-brand) .fx-stat-card .fx-value { font-size: 24px !important; line-height: 1.15 !important; word-break: break-word; }
+}
+
+/* =====================================================
+   DASHBOARD — My Income card background image (assets/images/my-income-bg.jpg)
+   Same treatment as the Direct Referral / Weekly cards: photo + dark navy
+   overlay so the white text stays readable. Overrides the earlier
+   "background-image: none" rule for .fx-income-card (higher specificity).
+===================================================== */
+body:has(.pc-header-brand) .fx-top4.fx-top-cards .fx-income-card.card {
+    background-color: #061747 !important;
+    background-image:
+        linear-gradient(180deg, rgba(6, 23, 71, .45) 0%, rgba(6, 23, 71, .62) 40%, rgba(6, 23, 71, .90) 100%),
+        url('../images/my-income-bg.jpg') !important;
+    background-size: cover !important;
+    background-position: center 35% !important;
+    background-repeat: no-repeat !important;
+}

@@ -1,0 +1,14 @@
+node_modules/
+cache/
+artifacts/
+coverage/
+coverage.json
+typechain/
+typechain-types/
+.env
+*.log
+abi/deployed.*.json
+blockchain/veyrix-chain/.env
+blockchain/veyrix-chain/node_modules
+blockchain/veyrix-chain/artifacts
+blockchain/veyrix-chain/cache

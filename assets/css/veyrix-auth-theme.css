@@ -1,0 +1,187 @@
+/* =====================================================
+   VEYRIX AUTH PAGES — NAVY THEME (no purple / pink)
+   Sign in, Sign up, Forgot password (users) and Admin login.
+   Same palette as the user / admin panels
+   (veyrix-user-theme.css / veyrix-admin-theme.css):
+   dark navy + electric blue + neon cyan.
+   Scoped to body.vx-auth, so no other page changes.
+===================================================== */
+
+body.vx-auth {
+    --gt-bg: #050B20;
+    --gt-bg-elevated: #08152F;
+    --gt-card-bg: rgba(6, 23, 71, .78);
+    --gt-card-border: rgba(56, 189, 248, .35);
+    --gt-gold-1: #00D9FF;
+    --gt-gold-2: #087BFF;
+    --gt-gold-3: #0B3C8F;
+    --gt-gold-2-rgb: 8, 123, 255;
+    --gt-text: #C5D7ED;
+    --gt-text-muted: #8298B5;
+    --gt-heading: #DCE8F7;
+    --gt-border: rgba(56, 189, 248, .25);
+    --gt-border-light: rgba(56, 189, 248, .4);
+    --gt-info: #38bdf8;
+    --gt-info-rgb: 56, 189, 248;
+
+    --bs-body-bg: #050B20;
+    --bs-body-color: #C5D7ED;
+    --bs-heading-color: #DCE8F7;
+    --bs-primary: #087BFF;
+    --bs-primary-rgb: 8, 123, 255;
+    --bs-link-color: #00D9FF;
+    --bs-link-color-rgb: 0, 217, 255;
+    --bs-link-hover-color: #ffffff;
+    --bs-border-color: rgba(56, 189, 248, .25);
+
+    background: #050B20 !important;
+    color: #C5D7ED;
+}
+html:has(body.vx-auth) { background: #050B20 !important; }
+
+/* page background (the old purple theme is gone; navy here) */
+body.vx-auth .auth-main .auth-wrapper.v1 .auth-form {
+    background:
+        radial-gradient(circle at 25% 18%, rgba(0, 217, 255, .14), transparent 55%),
+        radial-gradient(circle at 85% 85%, rgba(8, 123, 255, .28), transparent 55%),
+        #050B20 !important;
+}
+body.vx-auth .ball {
+    background: linear-gradient(259.53deg, rgba(0, 217, 255, .22) 6.53%, rgba(8, 123, 255, .20) 95.34%) !important;
+}
+
+/* card */
+body.vx-auth .auth-form .card {
+    --gt-card-bg: rgba(6, 23, 71, .78);
+    --gt-card-border: rgba(56, 189, 248, .35);
+    background: linear-gradient(150deg, rgba(11, 40, 101, .88), rgba(6, 23, 71, .9) 70%) !important;
+    border: 1px solid rgba(56, 189, 248, .35) !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .45), 0 0 0 1px rgba(0, 217, 255, .08) !important;
+}
+body.vx-auth h1, body.vx-auth h2, body.vx-auth h3,
+body.vx-auth h4, body.vx-auth h5, body.vx-auth h6 { color: #DCE8F7 !important; }
+
+/* "Veyrix" divider under the logo */
+body.vx-auth .saprator::after { background: rgba(56, 189, 248, .3) !important; }
+body.vx-auth .saprator span {
+    background: #08152F !important;
+    color: #DCE8F7 !important;
+    border: 1px solid rgba(56, 189, 248, .35);
+    border-radius: 999px;
+    padding: 4px 16px;
+    font-weight: 700;
+    letter-spacing: .04em;
+}
+
+/* inputs */
+body.vx-auth .form-control,
+body.vx-auth .form-select {
+    background-color: rgba(5, 11, 32, .7) !important;
+    border-color: rgba(56, 189, 248, .35) !important;
+    color: #ffffff !important;
+}
+body.vx-auth .form-control:focus,
+body.vx-auth .form-select:focus {
+    border-color: #00D9FF !important;
+    box-shadow: 0 0 0 .2rem rgba(0, 217, 255, .18) !important;
+}
+body.vx-auth .form-control::placeholder { color: #8298B5 !important; }
+body.vx-auth .form-floating > label { color: #8298B5 !important; }
+body.vx-auth .form-floating > .form-control:focus ~ label,
+body.vx-auth .form-floating > .form-control:not(:placeholder-shown) ~ label { color: #38bdf8 !important; }
+body.vx-auth .form-floating > .form-control:focus ~ label::after,
+body.vx-auth .form-floating > .form-control:not(:placeholder-shown) ~ label::after { background: transparent !important; }
+body.vx-auth .form-check-input {
+    background-color: #08152F !important;
+    border-color: rgba(56, 189, 248, .45) !important;
+}
+body.vx-auth .form-check-input:checked {
+    background-color: #087BFF !important;
+    border-color: #087BFF !important;
+}
+body.vx-auth .form-check-input:focus { box-shadow: 0 0 0 .2rem rgba(0, 217, 255, .2) !important; }
+body.vx-auth .form-check-label { color: #C5D7ED !important; }
+
+/* buttons */
+body.vx-auth .btn-primary {
+    background: linear-gradient(120deg, #087BFF, #00D9FF) !important;
+    border: 0 !important;
+    color: #ffffff !important;
+    font-weight: 700;
+    box-shadow: 0 8px 22px rgba(8, 123, 255, .35);
+}
+body.vx-auth .btn-primary:hover,
+body.vx-auth .btn-primary:focus { filter: brightness(1.08); }
+body.vx-auth .btn-info {
+    background: #102653 !important;
+    border: 1px solid rgba(0, 217, 255, .55) !important;
+    color: #ffffff !important;
+    font-weight: 700;
+}
+body.vx-auth .btn-info:hover { background: #0B3C8F !important; }
+
+/* links / text */
+body.vx-auth a,
+body.vx-auth .link-primary { color: #00D9FF !important; }
+body.vx-auth a:hover,
+body.vx-auth .link-primary:hover { color: #ffffff !important; }
+body.vx-auth .text-muted { color: #8298B5 !important; }
+body.vx-auth #sponsor_name { color: #38bdf8 !important; }
+
+/* sign-up success box */
+body.vx-auth .message {
+    background: #08152F !important;
+    color: #DCE8F7 !important;
+    border: 1px solid rgba(56, 189, 248, .4);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .5);
+}
+body.vx-auth .message .check { background: linear-gradient(135deg, #087BFF, #00D9FF) !important; color: #ffffff !important; }
+body.vx-auth .message #ok { background: linear-gradient(120deg, #087BFF, #00D9FF) !important; color: #ffffff !important; }
+
+/* popups (cute-alert) */
+body.vx-auth .alert-frame { box-shadow: 0 12px 40px rgba(0, 0, 0, .35), 0 0 0 1px rgba(56, 189, 248, .2) !important; }
+body.vx-auth .alert-header.success-bg { background: linear-gradient(120deg, #0B3C8F 0%, #087BFF 50%, #00D9FF 100%) !important; }
+body.vx-auth .alert-button.success-bg.success-btn { background: linear-gradient(120deg, #087BFF, #00D9FF) !important; }
+body.vx-auth .success-timer { background: linear-gradient(90deg, #087BFF, #00D9FF) !important; }
+
+/* =====================================================
+   ADMIN LOGIN (neon.css template, body.login-page)
+===================================================== */
+body.vx-auth.login-page {
+    background:
+        radial-gradient(circle at 25% 15%, rgba(0, 217, 255, .12), transparent 50%),
+        radial-gradient(circle at 80% 85%, rgba(8, 123, 255, .25), transparent 55%),
+        #050B20 !important;
+    min-height: 100vh;
+}
+body.vx-auth.login-page .login-form .form-group .input-group {
+    background: #08152F !important;
+    border: 1px solid rgba(56, 189, 248, .35) !important;
+    border-radius: 10px !important;
+}
+body.vx-auth.login-page .login-form .form-group .input-group.focused { border-color: #00D9FF !important; }
+body.vx-auth.login-page .login-form .form-group .input-group .form-control,
+body.vx-auth.login-page .login-form .form-group .input-group .input-group-addon {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+}
+body.vx-auth.login-page .login-form .form-group .input-group .input-group-addon { color: #38bdf8 !important; }
+body.vx-auth.login-page .login-form .form-group .input-group .input-group-addon:after { background: rgba(56, 189, 248, .35) !important; }
+body.vx-auth.login-page .btn-login {
+    background: linear-gradient(120deg, #087BFF, #00D9FF) !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    color: #ffffff !important;
+    font-weight: 700;
+    padding: 12px 16px !important;
+}
+body.vx-auth.login-page .lockscreen-details h4 { color: #DCE8F7 !important; }
+body.vx-auth.login-page .lockscreen-details span { color: #8298B5 !important; }
+body.vx-auth.login-page .vx-admin-brand {
+    background: linear-gradient(150deg, #0b2865, #061747 70%) !important;
+    border: 1px solid rgba(56, 189, 248, .35);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .4);
+}
+body.vx-auth.login-page .vx-admin-brand .fx-brand-tag { color: #38bdf8 !important; }
