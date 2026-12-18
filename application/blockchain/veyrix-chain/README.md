@@ -66,8 +66,8 @@ SIM=03-rebirth npx hardhat run scripts/sim/run-one.js             (Git Bash)
 | Simulation | Shu tapase |
 |---|---|
 | 01-register-buy | Register, slot kram, 40% direct, levels, 5% fee, company share |
-| 02-own-tree | Potana directs nu tree, 4 upline ma 77.5%, sponsor pase slot na hoy to |
-| 03-rebirth | 30 directs, places 26–30 nu fund, rebirth ID, 31mo direct, rebirth ni saankal |
+| 02-own-tree | Shared tree (upar thi niche, dabe thi jamne), Root → aa3f → 96f6 example, 4 upline ma 77.5%, sponsor pase slot na hoy to |
+| 03-rebirth | 30 places bharay, Level-4 places 12–16 nu fund, rebirth ID navu khali tree, juna tree ma Level 5 thi aagal |
 | 04-one-stroke | Slot 1–7 ek saathe, daily 2.5%, 2x cap (gross) |
 | 05-weekly-pools | Salary (4 stage, 16 weeks), Reward (week na nava directs, top 3), Lottery, Monday UTC |
 | 06-unpaid-retry | Transfer fail thay to `unpaid`, `payUnpaid()`, return-value vagar no token |
@@ -151,12 +151,13 @@ npx hardhat run scripts/company-buy.js --network bscTestnet
 | Bhaag | % | Kone |
 |---|---|---|
 | Direct | 40% | Buyer no sponsor (original sponsor, rebirth par pan) |
-| Level 1 / 2 / 3 / 4 | 2.5 / 5 / 10 / 20% | Place na 4 upline: upar no place, …, tree maalik, pachhi maalik na place thi upar |
+| Level 1 / 2 / 3 / 4 | 2.5 / 5 / 10 / 20% | Shared tree ma navi place ni upar na 4 ID (parent, ena parent, …) |
 | Pool anamat | 9.5% | Salary 4×1% + Reward 2% + Lottery 1% (weekly) + One Stroke 2.5% (daily) |
 | Company | baki (13% jo 4 upline hoy) | Company wallet. Na vaprayelu pool pan close vakhte company ne |
 
 - **Payout fee:** member ne jati darek rakam par 5% company ne (`PAYOUT_FEE_BPS = 500`), member ne 95%. Company ni potani income par fee nathi. **Aa 5% no niyam confirm karjo** (pehla aa withdraw vakhte hato, have withdraw nathi).
-- **Rebirth:** tree maalik nu 20% places 26–30 parthi fund ma jay (5 × 20% = 1 slot). 30mi place bharay etle e j slot ni navi ID bane ane sponsor na tree ma jay. 31mo direct navi tree ma jay.
+- **Tree (2026-12-18):** dar slot nu EK shared tree. Navo member sponsor ni active ID vala tree ni pehli khali jagya par bese (upar thi niche, dabe thi jamne), sponsor koi pan hoy. Sponsor pase e slot na hoy to upar na upline nu tree. Koi upline pase na hoy to navu tree (top).
+- **Rebirth:** ID ni niche na 4 level na 30 places bharay etle rebirth. Level-4 places 12–16 nu 20% fund ma jay (5 × 20% = 1 slot). Rebirth ID navu khali tree sharu kare; maalik na pachhi na directs tya jay. Juni ID juna tree ma j rahe, ane jemna sponsor ni active ID juna tree ma che te juna tree ma (Level 5 thi aagal) bharata rahe.
 - **Week:** Monday 00:00 UTC thi (IST Monday 5:30 AM). **Divas:** 00:00 UTC.
 
 ---
@@ -170,7 +171,7 @@ npx hardhat run scripts/company-buy.js --network bscTestnet
 | `buyOneStroke()` | Slot vagar no member | Slot 1–7 ek saathe, 1,200 USDT |
 | `run(maxSteps)` | Koi pan | Divas/week close + queue payouts |
 | `payUnpaid(address)` | Koi pan | Atkelu payment fari mokle |
-| Views | — | `members`, `getId`, `treeOf`, `activeNode`, `price`, `weekBusiness`, `dayBusiness`, `topOfWeek`, `stageMembers`, `oneStroke`, `pending`, `accounted`, `unpaid` |
+| Views | — | `members`, `getId`, `treeOf`, `treeSize`, `treeAt`, `activeNode`, `price`, `weekBusiness`, `dayBusiness`, `topOfWeek`, `stageMembers`, `oneStroke`, `pending`, `accounted`, `unpaid` |
 
 ---
 

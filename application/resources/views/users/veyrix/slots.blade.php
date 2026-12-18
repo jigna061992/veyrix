@@ -153,7 +153,7 @@
                 </div>
                 <div class="vx-step {{ $hasSlot ? 'is-done' : '' }} {{ $step === 4 ? 'is-current' : '' }}">
                     <b>Tree &amp; income</b>
-                    <small>You get a place in your sponsor's tree; your sponsor is paid instantly. Your own directs fill your own tree. Track it in Slot Tree.</small>
+                    <small>You get the first empty place in your sponsor's shared tree; your sponsor is paid instantly. Track it in Slot Tree.</small>
                 </div>
             </div>
         </div>
@@ -214,7 +214,7 @@
                 <span class="vx-section-icon"><i class="ti ti-percentage"></i></span>
                 <div>
                     <h3 class="vx-section-title">Commission on every slot &amp; every rebirth</h3>
-                    <p class="vx-section-sub">Your tree holds only your own direct referrals (2 under each, 4 levels, 30 places). Every purchase pays 77.5%: Direct 40% to the sponsor + Levels 1–4 to the 4 uplines of the place. When your direct buys, you get Direct 40% + the % of the level where they are placed. 30 directs complete the tree: the last 5 Level-4 places pay for your rebirth, and your 31st direct starts your new tree.</p>
+                    <p class="vx-section-sub">One shared tree per slot, filled top to bottom, left to right, whoever the sponsor is (2 under each, 30 places in the 4 levels below you). Every purchase pays 77.5%: Direct 40% to the sponsor + Levels 1–4 to the 4 IDs above the place. When your direct is placed below you, you get Direct 40% + the % of that level; any other member below you pays you the level % only. When your 30 places are filled, the last 5 Level-4 places pay for your rebirth ID, which starts a new empty tree for you.</p>
                 </div>
             </div>
             <div class="vx-rules">
@@ -389,5 +389,5 @@
         faucetUrl: @json(URL::to('/').'/process-veyrix-mock-usdt-faucet')
     };
 </script>
-<script src="{{ URL::to('/') }}/assets/js/users/veyrix-slot.0.1.js?v=6"></script>
+<script src="{{ URL::to('/') }}/assets/js/users/veyrix-slot.0.1.js?v=7"></script>
 @endsection

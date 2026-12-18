@@ -160,6 +160,19 @@
     await send(from, cfg().usdt, SEL.approve + encAddress(cfg().core) + encUint(units));
   }
 
+  // Not on the contract yet (e.g. after a new deployment): join with the
+  // sponsor Laravel knows (cfg().sponsorWallet) before paying. Only gas, no USDT.
+  async function ensureJoined(from, onStep) {
+    var me = await member(from);
+    if (me.id !== 0) return false;
+    var sp = String(cfg().sponsorWallet || "");
+    if (!/^0x[0-9a-fA-F]{40}$/.test(sp)) throw new Error("Join on chain first (register with your sponsor).");
+    if ((await member(sp)).id === 0) throw new Error("Your sponsor (" + sp.slice(0, 6) + "..." + sp.slice(-4) + ") has not joined the Veyrix contract yet. Ask your sponsor to join first — no payment was made.");
+    if (onStep) onStep("register");
+    await send(from, cfg().core, SEL.register + encAddress(sp));
+    return true;
+  }
+
   async function checkFunds(from, units) {
     var bal = await usdtBalance(from);
     if (bal < units) throw new Error("Not enough Mock USDT: you have " + fromUnits(bal) + ", need " + fromUnits(units) + ". Use 'Get Mock USDT' first.");
@@ -185,9 +198,12 @@
       return send(from, cfg().core, SEL.register + encAddress(sponsor), onHash);
     },
 
+    ensureJoined: ensureJoined,
+
     buySlot: async function (from, slot, onStep) {
       var price = BigInt(await call(cfg().core, SEL.price + encUint(slot)));
       await checkFunds(from, price);
+      await ensureJoined(from, onStep);
       await approveIfNeeded(from, price, onStep);
       if (onStep) onStep("buy");
       return send(from, cfg().core, SEL.buySlot + encUint(slot));
@@ -196,6 +212,7 @@
     buyOneStroke: async function (from, onStep) {
       var price = BigInt(await call(cfg().core, SEL.oneStrokePrice));
       await checkFunds(from, price);
+      await ensureJoined(from, onStep);
       await approveIfNeeded(from, price, onStep);
       if (onStep) onStep("buy");
       return send(from, cfg().core, SEL.buyOneStroke);

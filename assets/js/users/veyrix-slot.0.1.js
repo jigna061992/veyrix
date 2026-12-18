@@ -183,8 +183,8 @@
     setText(box, "balance", money(balance));
     setText(box, "after", money(Math.max(0, balance - amount)));
     setText(box, "direct", money(direct));
-    // Levels 1-4 go to the 4 uplines of the place this ID gets (server
-    // preview). A level with no upline (top of the chain) goes to company.
+    // Levels 1-4 go to the 4 IDs above the spot this ID gets in the shared
+    // tree (server preview). A level with no ID above goes to company.
     var place = cfg.placement && Number(cfg.placement.slot) === Number(selected.slot) ? cfg.placement : null;
     var receivers = (place && place.receivers) || {};
     $.each(cfg.levelPercents || {}, function (lvl, pct) {
@@ -192,7 +192,7 @@
       var v = who ? amount * Number(pct) / 100 : 0;
       paidOut += v;
       setText(box, "level" + lvl, money(v));
-      setText(box, "receiver" + lvl, who ? who + (place.isSponsor && Number(place.level) === Number(lvl) ? " (your sponsor's tree, place " + place.position + ")" : "") : "");
+      setText(box, "receiver" + lvl, who ? who + (Number(place.sponsorLevel) === Number(lvl) ? " (your sponsor)" : "") : "");
       $(box).find(".vx-level-row-" + lvl).toggle(!!who);
     });
     setText(box, "rest", money(Math.max(0, amount - paidOut)));

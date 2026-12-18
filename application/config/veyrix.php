@@ -94,10 +94,10 @@ return [
     // to the members' income wallet (ewallet_logs).
     'receive_wallet' => env('VEYRIX_RECEIVE_WALLET', env('DEPOSIT_WALLET', '0x4d02Eda4EE50E55D97974D0C7b8647Ea9853B0aE')),
 
-    // PDF §3 — every member's OWN tree per slot: only their own direct
-    // referrals, 2 under each, max 4 levels (30 places), left -> right.
-    // Level 1..4 go to the 4 uplines of the place (place above, ..., tree
-    // owner, then on through the owner's own place): 77.5% every purchase.
+    // PDF §3 — ONE SHARED tree per slot (client decision 2026-12-18): filled
+    // top -> bottom, left -> right, whoever the sponsor is; 2 under each.
+    // Every ID earns from the 4 levels below it (30 places). Level 1..4 go to
+    // the 4 IDs above the new place: 77.5% every purchase.
     'tree' => [
         'width' => 2,
         'depth' => 4,

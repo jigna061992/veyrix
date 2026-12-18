@@ -31,27 +31,32 @@ module.exports = async function () {
   h.ok(cGain === h.usd(ctx, 10 - 0.95), 'company Slot 1: company gets 90.5% (no fee), 9.5% reserved', h.fmt(ctx, cGain) + ' net of 10 paid');
   await h.solvent(ctx, 'after company Slot 1');
 
-  // A (direct of company) buys Slot 1 -> company tree place 1
+  // company Slot 1 ID is a top (no upline holds Slot 1)
+  const compNode = await core.activeNode(company.address, 1);
+  const cId = await core.getId(compNode);
+  h.ok(cId.top === compNode && cId.parent === 0n && cId.index === 0n, 'company Slot 1 ID starts the tree (top, index 0)');
+
+  // A (direct of company) buys Slot 1 -> first empty spot: index 1 (Level 1 left of company)
   const before = await h.bal(ctx, company);
   await h.buy(ctx, A, 1);
   const aNode = await core.activeNode(A.address, 1);
   const aId = await core.getId(aNode);
-  h.ok(aId.tree === (await core.activeNode(company.address, 1)) && aId.place === 1n, 'A placed in company Slot 1 tree, place 1');
-  h.ok((await h.bal(ctx, company)) - before === h.usd(ctx, 9.05), 'company (sponsor + tree owner) gets 40% + 2.5% + rest = 90.5%');
+  h.ok(aId.top === compNode && aId.parent === compNode && aId.index === 1n, 'A placed in company tree, index 1 (Level 1 left)');
+  h.ok((await h.bal(ctx, company)) - before === h.usd(ctx, 9.05), 'company (sponsor + Level 1) gets 40% + 2.5% + rest = 90.5%');
 
-  // B (direct of A) buys Slot 1 -> A's tree place 1
+  // B (direct of A) buys Slot 1 -> shared tree: next empty spot is index 2 (Level 1 RIGHT of company)
   const B = await h.register(ctx, A, 'B');
   const a0 = await h.bal(ctx, A);
   const rc = await h.buy(ctx, B, 1);
+  const bId = await core.getId(await core.activeNode(B.address, 1));
+  h.ok(bId.top === compNode && bId.parent === compNode && bId.index === 2n, "B (A's direct) placed at index 2: company Level 1 right, NOT under A");
   const p = h.payouts(ctx, rc);
   const direct = p.find((x) => x.kind === 1);
   const l1 = p.find((x) => x.kind === 2 && x.level === 1);
-  const l2 = p.find((x) => x.kind === 2 && x.level === 2);
   h.ok(direct && direct.to === A.address && direct.gross === h.usd(ctx, 4) && direct.net === h.usd(ctx, 3.8), 'B: 40% direct to sponsor A, 5% fee -> A gets 3.80 of 4.00');
-  h.ok(l1 && l1.to === A.address && l1.gross === h.usd(ctx, 0.25), 'B: Level 1 2.5% to A (tree owner, place 1)');
-  h.ok(l2 && l2.to === company.address && l2.gross === h.usd(ctx, 0.5) && l2.net === l2.gross, "B: Level 2 5% to company (A's place in company tree), no fee");
-  h.ok(!p.find((x) => x.kind === 2 && x.level === 3), 'B: no Level 3 (company tree is the top) -> company share');
-  h.ok((await h.bal(ctx, A)) - a0 === h.usd(ctx, (4 + 0.25) * 0.95), 'A wallet +4.0375 (95% of 4.25)');
+  h.ok(l1 && l1.to === company.address && l1.gross === h.usd(ctx, 0.25) && l1.net === l1.gross, 'B: Level 1 2.5% to company (the ID above B), no fee');
+  h.ok(!p.find((x) => x.kind === 2 && x.level === 2), 'B: no Level 2 (company is the top) -> company share');
+  h.ok((await h.bal(ctx, A)) - a0 === h.usd(ctx, 3.8), 'A wallet +3.80 (direct only)');
   h.ok((await core.weekBusiness(await core.weekIndex())) === h.usd(ctx, 30), 'weekly business counts every ID (10 + 10 + 10)');
   h.ok((await core.reservedOpen()) === h.usd(ctx, 30 * 0.095), 'reservedOpen = 9.5% of business');
   const m = await core.members(company.address);

@@ -149,7 +149,7 @@ class ReportController extends Controller
         
         $records = $listdownline->select('id', 'id as uid', 'username', 'firstname', 'lastname', 'referral_id', 'leg', 'kit_id', 'self_investment', 'activation_date', 'created_at')
                                 ->with(array('referral'=>function($query){
-                                        $query->select('id', 'username', 'firstname', 'lastname');
+                                        $query->select('id', 'username', 'firstname', 'lastname', 'system_id');
                                     }))
                                 ->skip($start)
     							->take($length)
@@ -176,7 +176,9 @@ class ReportController extends Controller
                 "self_investment" => $self_investment,
                 "activation_date" => ($activation_date == null ? '' : date("d/m-Y H:i A", strtotime($activation_date))),
                 "created_at" => date("d/m-Y H:i A", strtotime($created_at)),
-                "referral" => ($referral == null ? '' : obscureAddress($referral->username))
+                "referral" => ($referral == null ? '' : obscureAddress($referral->username)),
+                // Sponsor column: name (or "You") + wallet of the member who referred this user
+                "sponsor" => $this->sponsorCell($referral)
             );
         }
         
@@ -188,5 +190,20 @@ class ReportController extends Controller
         );
     
         return json_encode($response);
+    }
+
+    /** Team Level "Sponsor" cell: "You" for the logged-in member, else name + short wallet. */
+    protected function sponsorCell($referral): string
+    {
+        if ($referral === null) {
+            return '<span class="text-muted">—</span>';
+        }
+        $wallet = e(obscureAddress(explode('-', (string) $referral->username)[0]));
+        if ((int) $referral->id === (int) Auth::user()->id) {
+            return '<b>You</b><br>'.$wallet;
+        }
+        $name = trim(($referral->firstname ?? '').' '.($referral->lastname ?? ''));
+
+        return ($name !== '' ? e($name).'<br>' : '').$wallet;
     }
 }

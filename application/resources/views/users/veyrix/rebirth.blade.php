@@ -29,7 +29,7 @@
                 <div><h3 class="vx-section-title">How rebirth works</h3></div>
             </div>
             <ul class="vx-info">
-                <li><i class="ti ti-point-filled"></i><span>Every slot ID has its own tree: 2 under each person, 4 levels, {{ $capacity }} places.</span></li>
+                <li><i class="ti ti-point-filled"></i><span>One shared tree per slot, filled top to bottom, left to right. Every slot ID earns from the 4 levels below it: 2 under each person, {{ $capacity }} places.</span></li>
                 <li><i class="ti ti-point-filled"></i><span>Level 4 has {{ $last }} places. For places 1–{{ $from - 1 }} you get the 20% Level 4 commission in cash.</span></li>
                 <li><i class="ti ti-point-filled"></i><span>For the last {{ $needed }} places ({{ $from }}–{{ $last }}) the 20% is saved: {{ $needed }} × 20% = one full slot.</span></li>
                 <li><i class="ti ti-point-filled"></i><span>When the tree is full, you get a new ID of the same slot. It is placed like a new purchase and pays commission again — including 40% to your sponsor.</span></li>

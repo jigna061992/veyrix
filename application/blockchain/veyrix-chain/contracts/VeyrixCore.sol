@@ -10,21 +10,25 @@ pragma solidity ^0.8.24;
  *
  * Rules (Veyrix_Project_Report.pdf + client decisions, 2026-12-17):
  *  - 15 slots, bought in order (Slot N after N-1), each once. Slot 16 = Open-End, not sold.
- *  - Every member has an OWN tree per slot holding only their own directs:
- *    places 1..30 (L1 1-2, L2 3-6, L3 7-14, L4 15-30), filled left to right.
- *    A new ID goes into the sponsor's active tree; if the sponsor has none for
- *    that slot, into the nearest upline's tree that has one.
+ *  - SHARED binary tree per slot (client decision 2026-12-18): a tree starts at a
+ *    "top" ID and is filled top -> bottom, left -> right (breadth first), whoever
+ *    the sponsor is. A new ID goes to the first empty spot of the tree holding
+ *    the sponsor's active ID; if the sponsor has no ID of that slot, the nearest
+ *    upline's. No upline with that slot -> the ID starts a new tree (top).
+ *    Each ID's own 4 levels below it = 30 spots (L1 2, L2 4, L3 8, L4 16).
  *  - Every ID (purchase or rebirth), value V:
  *      40%   direct  -> buyer's sponsor (company if none)
- *      2.5 / 5 / 10 / 20% -> the 1st..4th upline of the place: the place above,
- *            ..., the tree owner, then on from the owner's own place.
- *            Missing upline -> company.
+ *      2.5 / 5 / 10 / 20% -> the 1st..4th ID above it in the tree (parent,
+ *            grand-parent, ...). Missing upline -> company.
  *      9.5%  reserved for pools (Salary 4 x 1%, Reward 2%, Lottery 1% weekly;
  *            One Stroke 2.5% daily)
  *      rest  -> company (13% when all uplines exist)
- *  - Rebirth: the tree owner's 20% from places 26..30 (Level-4 places 12..16)
- *    is held as a rebirth fund (= 1 slot). The 30th place completes the tree
- *    and a new ID of the same slot is created for the owner (unlimited).
+ *  - Rebirth: an ID's 20% from its Level-4 spots 12..16 is held as a rebirth
+ *    fund (= 1 slot). When all 30 spots below it are filled, a new ID of the
+ *    same slot is created for the owner (unlimited). The rebirth ID starts a NEW
+ *    empty tree (top); the old ID stays where it is. Later directs of the owner
+ *    go to the new tree; members whose sponsor's active ID is still in the old
+ *    tree keep filling the old tree (Level 5 and deeper of the old top).
  *  - Weekly business = value of all IDs (paid + rebirth) created Monday 00:00
  *    UTC .. Sunday. Day = 00:00 UTC.
  *  - Weekly Salary: 4 stages (10/30/60/100 lifetime directs), 1% each, equal
@@ -51,7 +55,7 @@ contract VeyrixCore {
     uint256 public constant LOTTERY_BPS = 100;
     uint256 public constant MAX_SLOT = 15;
     uint256 public constant TREE_PLACES = 30;
-    uint256 public constant REBIRTH_FROM_PLACE = 26; // Level-4 place 12 of 16
+    uint256 public constant REBIRTH_FROM_L4 = 12; // Level-4 spots 12..16 fund the rebirth
     uint256 public constant SALARY_MAX_WEEKS = 16;
     uint256 public constant MIN_REWARD_DIRECTS = 2;
     uint256 public constant ONE_STROKE_SLOTS = 7;
@@ -87,17 +91,19 @@ contract VeyrixCore {
     // ------------------------------------------------------------------ IDs / trees
     struct Node {
         address owner;
-        uint32 tree; // ID (tree) this ID sits in; 0 = top
+        uint32 top; // top ID of the tree this ID sits in (itself when it is a top)
+        uint32 parent; // ID directly above (0 = this is a top)
+        uint32 index; // breadth-first index in the tree (0 = top; children 2i+1, 2i+2)
         uint8 slot;
-        uint8 place; // 1..30 in that tree
-        uint8 filled; // places filled in this ID's own tree
+        uint8 filled; // spots filled in the 4 levels below this ID (max 30)
+        uint8 l4; // spots filled on Level 4 below this ID (max 16)
         uint16 cycle; // 1 = purchase, 2.. = rebirths
         uint128 fund; // rebirth fund held
     }
 
     Node[] private _nodes; // index 0 unused
-    mapping(address => mapping(uint256 => uint32)) public activeNode; // member => slot => current tree
-    mapping(uint32 => uint32[31]) private _places; // tree => place => ID
+    mapping(address => mapping(uint256 => uint32)) public activeNode; // member => slot => current ID
+    mapping(uint32 => uint32[]) private _tree; // top => IDs in breadth-first order
 
     // ------------------------------------------------------------------ periods & money
     mapping(uint256 => uint256) public weekBusiness;
@@ -158,9 +164,11 @@ contract VeyrixCore {
 
     // ------------------------------------------------------------------ events
     event Registered(address indexed member, address indexed sponsor, uint32 id);
-    event IdCreated(uint32 indexed id, address indexed owner, uint8 slot, uint16 cycle, uint32 tree, uint8 place, uint256 value);
+    event IdCreated(
+        uint32 indexed id, address indexed owner, uint8 slot, uint16 cycle, uint32 top, uint32 parent, uint32 index, uint256 value
+    );
     event Payout(address indexed to, uint8 indexed kind, uint8 level, uint32 ref, uint256 gross, uint256 net);
-    event RebirthFunded(uint32 indexed tree, uint32 indexed fromId, uint256 amount);
+    event RebirthFunded(uint32 indexed node, uint32 indexed fromId, uint256 amount);
     event OneStrokeJoined(address indexed member);
     event PeriodClosed(bool indexed week, uint256 indexed period, uint256 business);
     event TransferFailed(address indexed to, uint256 amount);
@@ -215,7 +223,7 @@ contract VeyrixCore {
         uint256 value = price(slot);
         _pull(value);
         _bought(msg.sender, slot);
-        _createId(msg.sender, slot, value);
+        _createId(msg.sender, slot, value, false);
         _work(REBIRTHS_PER_TX, QUEUE_STEPS_PER_TX);
         _flushCompany();
     }
@@ -229,7 +237,7 @@ contract VeyrixCore {
         _pull(oneStrokePrice());
         for (uint256 s = 1; s <= ONE_STROKE_SLOTS; ++s) {
             _bought(msg.sender, s);
-            _createId(msg.sender, s, price(s));
+            _createId(msg.sender, s, price(s), false);
         }
         _strokeList.push(msg.sender);
         oneStroke[msg.sender] = Stroke(0, uint32(block.timestamp / 1 days), true);
@@ -289,9 +297,32 @@ contract VeyrixCore {
         return _nodes[id];
     }
 
-    /// The 30 places of an ID's own tree (0 = empty), index 0 = place 1.
+    /// The 30 spots of the 4 levels below an ID (0 = empty): [0..1] Level 1,
+    /// [2..5] Level 2, [6..13] Level 3, [14..29] Level 4, each left -> right.
     function treeOf(uint32 id) external view returns (uint32[30] memory out) {
-        for (uint256 p = 1; p <= TREE_PLACES; ++p) out[p - 1] = _places[id][p];
+        Node storage n = _nodes[id];
+        uint32[] storage t = _tree[n.top];
+        uint256 len = t.length;
+        uint256 o;
+        for (uint256 d = 1; d <= 4; ++d) {
+            uint256 width = 1 << d;
+            uint256 start = (uint256(n.index) + 1) * width - 1; // first descendant on depth d
+            for (uint256 i; i < width; ++i) {
+                uint256 at = start + i;
+                out[o++] = at < len ? t[at] : 0;
+            }
+        }
+    }
+
+    /// Number of IDs in the tree that starts at `top`.
+    function treeSize(uint32 top) external view returns (uint256) {
+        return _tree[top].length;
+    }
+
+    /// The ID at breadth-first `index` of the tree that starts at `top` (0 = empty).
+    function treeAt(uint32 top, uint256 index) external view returns (uint32) {
+        uint32[] storage t = _tree[top];
+        return index < t.length ? t[index] : 0;
     }
 
     function topOfWeek(uint256 week) external view returns (address[3] memory who, uint32[3] memory directs) {
@@ -378,14 +409,25 @@ contract VeyrixCore {
 
     // ================================================================== internals: IDs
 
-    function _createId(address owner, uint256 slot, uint256 value) private {
-        (uint32 tree, uint256 place) = _findTree(owner, slot);
+    /// New ID: first empty spot (breadth first) of the sponsor's tree, or a new
+    /// tree when `rebirth` or when no upline holds this slot.
+    function _createId(address owner, uint256 slot, uint256 value, bool rebirth) private {
+        uint32 top = rebirth ? 0 : _findTop(owner, slot);
         uint32 prev = activeNode[owner][slot];
         uint16 cycle = prev == 0 ? 1 : _nodes[prev].cycle + 1;
         uint32 id = uint32(_nodes.length);
-        _nodes.push(Node(owner, tree, uint8(slot), uint8(place), 0, cycle, 0));
+        uint32 parent;
+        uint32 index;
+        if (top == 0) {
+            top = id; // starts its own tree
+        } else {
+            index = uint32(_tree[top].length);
+            parent = _tree[top][(index - 1) / 2];
+        }
+        _tree[top].push(id);
+        _nodes.push(Node(owner, top, parent, index, uint8(slot), 0, 0, cycle, 0));
         activeNode[owner][slot] = id;
-        emit IdCreated(id, owner, uint8(slot), cycle, tree, uint8(place), value);
+        emit IdCreated(id, owner, uint8(slot), cycle, top, parent, index, value);
 
         // business + pool reserve
         weekBusiness[_weekOf(block.timestamp)] += value;
@@ -399,55 +441,45 @@ contract VeyrixCore {
         _pay(sp == address(0) ? company : sp, direct, KIND_DIRECT, 0, id);
         used += direct;
 
-        if (tree != 0) {
-            _places[tree][place] = id;
-            _nodes[tree].filled = uint8(place);
-            used += _levels(id, tree, place, value);
-            if (place == TREE_PLACES && _nodes[tree].fund >= value) _rebirthQueue.push(tree);
-        }
+        if (parent != 0) used += _levels(id, value);
         _companyAcc += value - used;
     }
 
-    /// The sponsor's active tree for this slot, else the nearest upline's.
-    function _findTree(address owner, uint256 slot) private view returns (uint32, uint256) {
+    /// Top of the tree holding the sponsor's active ID of this slot, else the
+    /// nearest upline's. 0 = nobody up the sponsor chain holds this slot.
+    function _findTop(address owner, uint256 slot) private view returns (uint32) {
         address cand = members[owner].sponsor;
         for (uint256 i; i < MAX_UPLINE_SEARCH && cand != address(0); ++i) {
-            uint32 t = activeNode[cand][slot];
-            if (t != 0) {
-                uint256 f = _nodes[t].filled;
-                if (f < TREE_PLACES) return (t, f + 1);
-            }
+            uint32 a = activeNode[cand][slot];
+            if (a != 0) return _nodes[a].top;
             cand = members[cand].sponsor;
         }
-        return (0, 0);
+        return 0;
     }
 
-    /// Level 1..4 to the 4 uplines of the place. Returns the amount used.
-    function _levels(uint32 id, uint32 tree, uint256 place, uint256 value) private returns (uint256 used) {
-        uint32 t = tree;
-        uint256 p = place;
-        for (uint256 k = 1; k <= 4 && t != 0; ++k) {
+    /// Level 1..4 to the 4 IDs above in the tree (parent first). Counts the new
+    /// spot for each of them; Level-4 spots 12..16 go to the rebirth fund; the
+    /// 30th spot queues the rebirth. Returns the amount used.
+    function _levels(uint32 id, uint256 value) private returns (uint256 used) {
+        uint32 cur = id;
+        for (uint256 k = 1; k <= 4; ++k) {
+            uint32 up = _nodes[cur].parent;
+            if (up == 0) break; // no more uplines -> company
+            Node storage a = _nodes[up];
             uint256 amount = (value * (125 << k)) / BPS; // 2.5% 5% 10% 20%
-            uint256 above = (p - 1) / 2;
-            address to;
-            if (above > 0) {
-                to = _nodes[_places[t][above]].owner;
-                p = above;
+            ++a.filled;
+            bool fund;
+            if (k == 4) fund = ++a.l4 >= REBIRTH_FROM_L4;
+            if (fund) {
+                a.fund += uint128(amount);
+                totalFunds += amount;
+                emit RebirthFunded(up, id, amount);
             } else {
-                // reached the tree owner
-                if (k == 4 && t == tree && place >= REBIRTH_FROM_PLACE) {
-                    _nodes[t].fund += uint128(amount);
-                    totalFunds += amount;
-                    emit RebirthFunded(t, id, amount);
-                    used += amount;
-                    break; // owner reached at k = 4 -> chain done
-                }
-                to = _nodes[t].owner;
-                p = _nodes[t].place;
-                t = _nodes[t].tree;
+                _pay(a.owner, amount, KIND_LEVEL, uint8(k), id);
             }
-            _pay(to, amount, KIND_LEVEL, uint8(k), id);
             used += amount;
+            if (a.filled == TREE_PLACES && a.fund >= value) _rebirthQueue.push(up);
+            cur = up;
         }
     }
 
@@ -531,7 +563,7 @@ contract VeyrixCore {
             uint256 value = price(n.slot);
             n.fund -= uint128(value);
             totalFunds -= value;
-            _createId(n.owner, n.slot, value);
+            _createId(n.owner, n.slot, value, true); // rebirth ID starts a new empty tree
         }
 
         while (steps > 0 && jobHead < _jobs.length) {

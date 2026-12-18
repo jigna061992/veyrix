@@ -208,6 +208,27 @@
         padding: 0.5rem 0.5rem 0.5rem 0.75rem;
     }
     .fx-field-text { flex: 1; min-width: 0; }
+    /* Wallet card: live USDT balance and how it was reached */
+    .fx-wal-avail { color: #22d3ee; font-weight: 800; }
+    .fx-wal { margin-top: .8rem; }
+    .fx-wal-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+    .fx-wal-item { display: flex; flex-direction: column; gap: .15rem; padding: .7rem .85rem; border-radius: 12px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--gt-border, #2e2920); min-width: 0; }
+    .fx-wal-label { font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--gt-text-muted, #9c9488); }
+    .fx-wal-item b { font-size: 1.3rem; font-weight: 800; line-height: 1.2; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fx-wal-item small { font-size: .72rem; color: var(--gt-text-muted, #9c9488); }
+    .fx-wal-item.is-neg b { color: #f87171; }
+    .fx-wal-item.is-pos b { color: #34d399; }
+    .fx-wal-item.is-total { border-color: rgba(34, 211, 238, .6); background: rgba(34, 211, 238, .08); }
+    .fx-wal-item.is-total b { color: #22d3ee; font-size: 1.5rem; }
+    .fx-wal-foot { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-top: .55rem; font-size: .78rem; color: var(--gt-text-muted, #9c9488); }
+    .fx-wal-foot.is-error span { color: #f87171; }
+    .fx-wal-refresh { border: 1px solid rgba(34, 211, 238, .5); background: rgba(34, 211, 238, .08); color: #22d3ee; border-radius: 999px; padding: .2rem .7rem; font-size: .75rem; font-weight: 600; cursor: pointer; }
+    .fx-wal-refresh:disabled { opacity: .5; cursor: default; }
+    @media (max-width: 767.98px) {
+        .fx-wal-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .fx-wal-item b { font-size: 1.1rem; }
+        .fx-wal-item.is-total b { font-size: 1.25rem; }
+    }
     .fx-field-label {
         display: block;
         font-size: 0.62rem;
@@ -504,7 +525,11 @@
                                         <span class="badge bg-info">Mock USDT</span>
                                     @endif
                                 </div>
-                                <div class="fx-info-sub">{{ ($fx->demo_mode ?? false) ? number_format($fx->mock_balance ?? 0, 2).' Mock USDT available for slot activation' : 'Your connected wallet' }}</div>
+                                @if($fx->chain_mode ?? false)
+                                    <div class="fx-info-sub">Your connected wallet &middot; <b class="fx-wal-avail" data-wal="avail">loading&hellip;</b> USDT available</div>
+                                @else
+                                    <div class="fx-info-sub">{{ ($fx->demo_mode ?? false) ? number_format($fx->mock_balance ?? 0, 2).' Mock USDT available for slot activation' : 'Your connected wallet' }}</div>
+                                @endif
                             </div>
                         </div>
                         <div class="fx-field">
@@ -518,6 +543,39 @@
                                 <i class="ti ti-copy"></i>
                             </button>
                         </div>
+                        @if($fx->chain_mode ?? false)
+                            {{-- Live USDT balance (BNB Testnet, Veyrix Mock USDT) and how it was reached:
+                                 added (faucet / transfers) - spent on slots + income received = wallet total --}}
+                            <div class="fx-wal" id="fxWallet" data-url="{{ url('veyrix-chain/wallet-balance') }}"
+                                 data-income="{{ round((float) ($fx->total_income ?? 0), 2) }}" data-spent="{{ round((float) ($fx->slots_spent ?? 0), 2) }}">
+                                <div class="fx-wal-flow">
+                                    <div class="fx-wal-item">
+                                        <span class="fx-wal-label">USDT Added</span>
+                                        <b data-wal="own">&hellip;</b>
+                                        <small>faucet / transfers in</small>
+                                    </div>
+                                    <div class="fx-wal-item is-neg">
+                                        <span class="fx-wal-label">Spent on Slots</span>
+                                        <b>&minus;${{ number_format((float) ($fx->slots_spent ?? 0), 2) }}</b>
+                                        <small>slot purchases</small>
+                                    </div>
+                                    <div class="fx-wal-item is-pos">
+                                        <span class="fx-wal-label">Income Received</span>
+                                        <b>+${{ number_format((float) ($fx->total_income ?? 0), 2) }}</b>
+                                        <small>after 5% fee</small>
+                                    </div>
+                                    <div class="fx-wal-item is-total">
+                                        <span class="fx-wal-label">Wallet Total Now</span>
+                                        <b data-wal="balance">&hellip;</b>
+                                        <small>live from blockchain</small>
+                                    </div>
+                                </div>
+                                <div class="fx-wal-foot">
+                                    <span data-wal="note">Reading your wallet&hellip;</span>
+                                    <button type="button" class="fx-wal-refresh" data-wal="refresh" title="Refresh balance"><i class="ti ti-refresh"></i> Refresh</button>
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -743,6 +801,42 @@
 @endsection
 @section('jscontent')
 <script>
+/* Chain mode wallet card: live Mock USDT balance + "added - slots + income = total" */
+(function () {
+    var box = document.getElementById('fxWallet');
+    if (!box) { return; }
+    var q = function (k) { return document.querySelectorAll('[data-wal="' + k + '"]'); };
+    var set = function (k, t) { q(k).forEach(function (el) { el.textContent = t; }); };
+    var money = function (n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    var income = parseFloat(box.dataset.income) || 0, spent = parseFloat(box.dataset.spent) || 0;
+    var btn = q('refresh')[0], foot = box.querySelector('.fx-wal-foot');
+    function load() {
+        if (btn) { btn.disabled = true; }
+        set('note', 'Reading your wallet\u2026');
+        fetch(box.dataset.url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d || !d.success) { throw new Error((d && d.error) || 'Could not read the wallet.'); }
+                var bal = Math.round(d.balance * 100) / 100;
+                var own = Math.round((bal - income + spent) * 100) / 100;
+                set('balance', money(bal));
+                set('avail', Number(bal).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+                set('own', money(own));
+                var note = money(own) + ' added \u2212 ' + money(spent) + ' slots + ' + money(income) + ' income = ' + money(bal) + ' in your wallet';
+                if (d.unpaid > 0) { note += ' \u00b7 ' + money(d.unpaid) + ' waiting in the contract'; }
+                set('note', note);
+                foot.classList.remove('is-error');
+            })
+            .catch(function (e) {
+                set('balance', '\u2014'); set('own', '\u2014'); set('avail', '\u2014');
+                set('note', e.message || 'Could not read the wallet.');
+                foot.classList.add('is-error');
+            })
+            .finally(function () { if (btn) { btn.disabled = false; } });
+    }
+    if (btn) { btn.addEventListener('click', load); }
+    load();
+})();
 (function () {
     function copyText(text) {
         if (!text) { return Promise.reject(); }

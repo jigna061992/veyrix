@@ -61,6 +61,8 @@ Route::group(['middleware' => 'auth'], function () {
     // Veyrix incomes: Rebirth, One Stroke, Weekly Salary / Reward / Lottery, Wallet, Withdraw
     // Chain mode: read new VeyrixCore events now (after a wallet transaction)
     Route::post('veyrix-chain/sync', [App\Http\Controllers\Users\VeyrixChainController::class, 'sync'])->middleware('throttle:30,1');
+    // Chain mode: live Mock USDT balance of the member's wallet (dashboard)
+    Route::get('veyrix-chain/wallet-balance', [App\Http\Controllers\Users\VeyrixChainController::class, 'walletBalance'])->middleware('throttle:60,1');
 
     Route::controller(App\Http\Controllers\Users\VeyrixIncomeController::class)->group(function () {
         Route::get('slot-rebirth', 'rebirth')->name('veyrix-rebirth');

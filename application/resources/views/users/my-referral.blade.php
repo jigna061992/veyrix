@@ -121,7 +121,7 @@
 </div>
 @endsection
 @section('jscontent')
-<script src="{{ URL::to('/') }}/assets/js/users/my-referral.0.4.js?v=2"></script>
+<script src="{{ URL::to('/') }}/assets/js/users/my-referral.0.4.js?v=4"></script>
 <script>
 jQuery(function ($) {
     // CSS :has() drives the active pill styling on modern browsers; this is

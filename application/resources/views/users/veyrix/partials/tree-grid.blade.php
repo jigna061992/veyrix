@@ -25,6 +25,7 @@
     .vx-root { display: flex; justify-content: center; margin-bottom: 1rem; }
     .vx-root .vx-pos { min-width: 160px; border: 1px solid rgba(0, 217, 255, .7); box-shadow: 0 0 20px rgba(0, 217, 255, .18); }
     .vx-legend { display: flex; flex-wrap: wrap; gap: 1rem; color: #9bb5d9; font-size: .74rem; }
+    .vx-pos small.vx-direct-tag { color: #5eead4; font-weight: 700; }
     .vx-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -1px; margin-right: .3rem; }
 </style>
 @php
@@ -65,6 +66,7 @@
                                     title="{{ $pos->user ? explode('-', (string) $pos->user->username)[0] : '' }}">
                                     <div class="vx-avatar">{{ strtoupper(substr($pos->user->firstname ?? 'M', 0, 1) ?: 'M') }}</div>
                                     <div class="vx-pos-id">{{ $vxDisplay($pos->user) }}</div>
+                                    @if($pos->user && (int) $pos->user->referral_id === (int) $root->user_id)<small class="vx-direct-tag">Direct · 40%</small>@endif
                                     @if($pos->source === 'rebirth')<small>Rebirth</small>@endif
                                     @if($fillNo !== null)<small>#{{ $fillNo }}</small>@endif
                                 </{{ $tag }}>
@@ -80,6 +82,7 @@
     <div class="vx-legend mt-2">
         <span><i style="background:#087BFF"></i>Filled — cash commission</span>
         <span><i style="background:#FFB547"></i>Level 4, {{ $rebirthFrom }}th–{{ $lastLevelCapacity }}th fill — 20% goes to rebirth</span>
+        <span><i style="background:#5eead4"></i>Direct — your own referral (40% + level %)</span>
         <span><i style="border:1px dashed #8298B5"></i>Empty</span>
     </div>
 </div>

@@ -65,10 +65,11 @@ function initiateDataTable() {
                 data: 'isactive',
                 name: 'isactive',
                 render: function(data, type, full, meta) {
+                    var base = 'display:inline-block;padding:.35em .75em;border-radius:6px;font-weight:700;font-size:.78rem;letter-spacing:.02em;';
                     if (data) {
-                        return '<label class="badge border bg-success">Active</label>';
+                        return '<span class="badge" style="' + base + 'background:#22c55e;color:#0b1f4d;border:1px solid #16a34a;">Active</span>';
                     } else {
-                        return '<label class="badge border bg-danger">InActive</label>';
+                        return '<span class="badge" style="' + base + 'background:#dc2626;color:#ffffff;border:1px solid #b91c1c;">InActive</span>';
                     }
                 },
                 searchable: false

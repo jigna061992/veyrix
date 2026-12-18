@@ -62,7 +62,7 @@
                         <div class="vx-stat"><span>Filled</span><b>{{ $root->filled_count }} / {{ $capacity }}</b><small>{{ $root->status === 'completed' ? 'Completed' : 'Active' }}</small></div>
                         <div class="vx-stat"><span>Level 4</span><b>{{ $root->level4_count }} / {{ $lastLevelCapacity }}</b><small>Rebirth from position {{ $rebirthFrom }}</small></div>
                         <div class="vx-stat"><span>Rebirth fund</span><b>${{ number_format($root->rebirth_fund, 2) }}</b><small>{{ $root->rebirth_node_id ? 'Rebirth ID created' : 'Collecting' }}</small></div>
-                        <div class="vx-stat"><span>Placed in tree of</span><b>{{ $root->parent_node_id ? '#'.$root->parent_node_id.' · '.(optional(optional($root->parent)->user)->system_id ? 'ID '.$root->parent->user->system_id : 'user #'.optional($root->parent)->user_id) : 'Top' }}</b><small>{{ $root->position ? 'Place '.$root->position.' of '.$capacity : 'No tree (top ID)' }}</small></div>
+                        <div class="vx-stat"><span>Placed under</span><b>{{ $root->parent_node_id ? '#'.$root->parent_node_id.' · '.(optional(optional($root->parent)->user)->system_id ? 'ID '.$root->parent->user->system_id : 'user #'.optional($root->parent)->user_id) : 'Top of a tree' }}</b><small>{{ $root->parent_node_id ? ($root->position == 1 ? 'Left' : 'Right').' · tree of #'.$root->top_node_id.', index '.$root->tree_index : 'Starts its own tree' }}</small></div>
                     </div>
                     @include('users.veyrix.partials.tree-grid', [
                         'rootLabel' => 'ID '.($member->system_id ?: $member->id),

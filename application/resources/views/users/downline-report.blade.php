@@ -70,11 +70,11 @@
                                     <tr>
                                         <th>#</th>
                                         <th>User Details</th>
+                                        <th>Sponsor</th>
                                         <th>Activation On</th>
                                         <th>Total Topup</th>
                                         <th>Status</th>
                                         <th>Registered Date</th>
-                                        <th>Referral Details</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -89,5 +89,5 @@
 </div>
 @endsection
 @section('jscontent')
-<script src="{{ URL::to('/') }}/assets/js/users/downline-report.1.1.js"></script>
+<script src="{{ URL::to('/') }}/assets/js/users/downline-report.1.1.js?v=4"></script>
 @endsection

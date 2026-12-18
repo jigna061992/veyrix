@@ -713,8 +713,15 @@
     @endphp
     @if($vxChainOn)
         {{-- Chain mode: wallet helper for every member page (no secret in the config) --}}
-        <script>window.veyrixChain = @json(app(\App\Services\Veyrix\Chain\VeyrixChain::class)->jsConfig());</script>
-        <script src="{{ URL::to('/') }}/assets/common/js/veyrix-chain.0.1.js?v=2"></script>
+        @php
+            $vxChainCfg = app(\App\Services\Veyrix\Chain\VeyrixChain::class)->jsConfig();
+            // the sponsor to join with when the member is not on the contract yet
+            if (Auth::check()) {
+                $vxChainCfg['sponsorWallet'] = app(\App\Services\Veyrix\Chain\VeyrixChain::class)->sponsorWalletFor(Auth::user());
+            }
+        @endphp
+        <script>window.veyrixChain = @json($vxChainCfg);</script>
+        <script src="{{ URL::to('/') }}/assets/common/js/veyrix-chain.0.1.js?v=3"></script>
         @include('users.veyrix.partials.chain-join')
     @endif
 

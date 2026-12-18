@@ -205,11 +205,11 @@ class VeyrixChainSync
         return match ($topic0) {
             ChainAbi::EV_REGISTERED => ['event' => 'Registered', 'member' => ChainAbi::addressWord($t[1]), 'sponsor' => ChainAbi::addressWord($t[2]), 'id' => (int) ChainAbi::uint($w[0])],
             ChainAbi::EV_ID_CREATED => ['event' => 'IdCreated', 'id' => (int) ChainAbi::uint($t[1]), 'owner' => ChainAbi::addressWord($t[2]),
-                'slot' => (int) ChainAbi::uint($w[0]), 'cycle' => (int) ChainAbi::uint($w[1]), 'tree' => (int) ChainAbi::uint($w[2]),
-                'place' => (int) ChainAbi::uint($w[3]), 'value' => $amt($w[4])],
+                'slot' => (int) ChainAbi::uint($w[0]), 'cycle' => (int) ChainAbi::uint($w[1]), 'top' => (int) ChainAbi::uint($w[2]),
+                'parent' => (int) ChainAbi::uint($w[3]), 'index' => (int) ChainAbi::uint($w[4]), 'value' => $amt($w[5])],
             ChainAbi::EV_PAYOUT => ['event' => 'Payout', 'to' => ChainAbi::addressWord($t[1]), 'kind' => (int) ChainAbi::uint($t[2]),
                 'level' => (int) ChainAbi::uint($w[0]), 'ref' => (int) ChainAbi::uint($w[1]), 'gross' => $amt($w[2]), 'net' => $amt($w[3])],
-            ChainAbi::EV_REBIRTH_FUNDED => ['event' => 'RebirthFunded', 'tree' => (int) ChainAbi::uint($t[1]), 'from_id' => (int) ChainAbi::uint($t[2]), 'amount' => $amt($w[0])],
+            ChainAbi::EV_REBIRTH_FUNDED => ['event' => 'RebirthFunded', 'node' => (int) ChainAbi::uint($t[1]), 'from_id' => (int) ChainAbi::uint($t[2]), 'amount' => $amt($w[0])],
             ChainAbi::EV_ONE_STROKE_JOINED => ['event' => 'OneStrokeJoined', 'member' => ChainAbi::addressWord($t[1])],
             ChainAbi::EV_PERIOD_CLOSED => ['event' => 'PeriodClosed', 'week' => ChainAbi::uint($t[1]) === '1', 'period' => (int) ChainAbi::uint($t[2]), 'business' => $amt($w[0])],
             ChainAbi::EV_TRANSFER_FAILED => ['event' => 'TransferFailed', 'to' => ChainAbi::addressWord($t[1]), 'amount' => $amt($w[0])],
@@ -290,7 +290,9 @@ class VeyrixChainSync
     protected function onIdCreated(array $e, array $ctx): void
     {
         $owner = $this->requireUser($e['owner']);
-        $tree = $e['tree'] > 0 ? VeyrixSlotNode::where('chain_node_id', $e['tree'])->lockForUpdate()->first() : null;
+        // shared tree: the ID directly above (0 = this ID starts a tree) and the tree's top
+        $parent = $e['parent'] > 0 ? VeyrixSlotNode::where('chain_node_id', $e['parent'])->first() : null;
+        $top = $e['top'] !== $e['id'] ? VeyrixSlotNode::where('chain_node_id', $e['top'])->first() : null;
         $isRebirth = $e['cycle'] > 1;
         $value = (float) $e['value'];
 
@@ -317,13 +319,16 @@ class VeyrixChainSync
             'source' => $isRebirth ? VeyrixSlotNode::SOURCE_REBIRTH : VeyrixSlotNode::SOURCE_PURCHASE,
             'amount' => $value,
             'sponsor_id' => $owner->referral_id ?: null,
-            'parent_node_id' => $tree->id ?? null,
-            'position' => $tree ? $e['place'] : null,
+            'parent_node_id' => $parent->id ?? null,
+            'tree_index' => $e['index'],
+            'position' => $parent ? ($e['index'] % 2 === 1 ? 1 : 2) : null,
             'status' => VeyrixSlotNode::STATUS_ACTIVE,
             'purchase_id' => $purchase->id ?? null,
         ]);
         $node->chain_node_id = $e['id'];
         $node->created_at = $ctx['time'];
+        $node->save();
+        $node->top_node_id = $top->id ?? $node->id;
         $node->save();
 
         if ($purchase) {
@@ -342,14 +347,21 @@ class VeyrixChainSync
             }
         }
 
-        if ($tree) {
-            $tree->filled_count = $e['place'];
-            $tree->level4_count = max(0, $e['place'] - 14);
-            if ($e['place'] >= 30 && $tree->status !== VeyrixSlotNode::STATUS_COMPLETED) {
-                $tree->status = VeyrixSlotNode::STATUS_COMPLETED;
-                $tree->completed_at = $ctx['time'];
+        // the (up to) 4 IDs above count this new spot, like the contract's _levels()
+        $capacity = $this->slots->treeCapacity();
+        $up = $parent;
+        for ($k = 1; $k <= 4 && $up !== null; $k++) {
+            $up = VeyrixSlotNode::where('id', $up->id)->lockForUpdate()->first();
+            $up->filled_count = (int) $up->filled_count + 1;
+            if ($k === 4) {
+                $up->level4_count = (int) $up->level4_count + 1;
             }
-            $tree->save();
+            if ((int) $up->filled_count >= $capacity && $up->status !== VeyrixSlotNode::STATUS_COMPLETED) {
+                $up->status = VeyrixSlotNode::STATUS_COMPLETED;
+                $up->completed_at = $ctx['time'];
+            }
+            $up->save();
+            $up = $up->parent_node_id ? VeyrixSlotNode::find($up->parent_node_id) : null;
         }
 
         if (!$isRebirth) {
@@ -455,7 +467,7 @@ class VeyrixChainSync
 
     protected function onRebirthFunded(array $e, array $ctx): void
     {
-        $tree = VeyrixSlotNode::where('chain_node_id', $e['tree'])->lockForUpdate()->first();
+        $tree = VeyrixSlotNode::where('chain_node_id', $e['node'])->lockForUpdate()->first();
         $from = VeyrixSlotNode::where('chain_node_id', $e['from_id'])->first();
         if ($tree === null) {
             return;
@@ -464,7 +476,8 @@ class VeyrixChainSync
         $tree->rebirth_fund = round((float) $tree->rebirth_fund + $amount, 4);
         $tree->save();
 
-        $level4Position = (int) ($from->position ?? 0) - 14;
+        // IdCreated of $from (same tx, earlier log) already counted it on $tree's Level 4
+        $level4Position = (int) $tree->level4_count;
         $c = new VeyrixCommission([
             'receiver_id' => $tree->user_id,
             'from_user_id' => $from->user_id ?? 0,

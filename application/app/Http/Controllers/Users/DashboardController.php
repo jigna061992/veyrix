@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\EarningWallet;
 use App\Models\LevelReferral;
 use App\Models\User;
+use App\Models\VeyrixSlotPurchase;
 use App\Models\VeyrixWithdrawal;
+use App\Services\Veyrix\Chain\VeyrixChain;
 use App\Services\Veyrix\MockUsdtService;
 use App\Services\Veyrix\VeyrixPoolService;
 use App\Services\Veyrix\VeyrixSlotService;
@@ -89,6 +91,9 @@ class DashboardController extends Controller
             'invited_by_user_id' => $sponsor->id ?? null,
             'demo_mode' => $mock->isDemoMode(),
             'mock_balance' => $mock->isDemoMode() ? (float) $mock->balance($userId) : 0.0,
+            // chain mode: wallet card shows the live USDT balance (loaded by JS) and how it was reached
+            'chain_mode' => app(VeyrixChain::class)->enabled(),
+            'slots_spent' => (float) VeyrixSlotPurchase::where('user_id', $userId)->sum('amount'),
             'wallet_address' => explode('-', (string) $user->username)[0],
         ];
 

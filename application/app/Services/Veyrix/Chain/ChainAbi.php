@@ -9,7 +9,8 @@ class ChainAbi
 {
     // keccak256 of the event signatures (topic 0)
     public const EV_REGISTERED = '0x2fd8516b22c78b5c9c4c5398ce9155b0f8821e8a7a63a50b75c342865e00877d';
-    public const EV_ID_CREATED = '0x50c98e8658f97f9a09a1f8900d220f6d26767428b89c2ab7cf8bcedf5285d14f';
+    // IdCreated(uint32,address,uint8,uint16,uint32,uint32,uint32,uint256) — shared tree (2026-12-18)
+    public const EV_ID_CREATED = '0x66bfc972b4681e6f06fcbe84f0fa52d4989ae89ba4f307a1fb383505a7b67b2f';
     public const EV_PAYOUT = '0x9fb589c8b40df209afd916d92910808063034f2a7aa35d143d7866d576ebfb92';
     public const EV_REBIRTH_FUNDED = '0xcadd9f425800324fcbde283ab57c395c37a49113a376f1ee76f3a508d8703541';
     public const EV_ONE_STROKE_JOINED = '0x39c2ab03b822f6cabe3793221ea6846c6fb78b682f8519d31cb87013ed704d2d';

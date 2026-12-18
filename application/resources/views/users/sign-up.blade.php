@@ -314,7 +314,7 @@
         };
     </script>
     <script>window.veyrixChain = @json($veyrixChain ?? null);</script>
-    <script src="{{ URL::to('/') }}/assets/common/js/veyrix-chain.0.1.js?v=2"></script>
+    <script src="{{ URL::to('/') }}/assets/common/js/veyrix-chain.0.1.js?v=3"></script>
     <script src="{{ URL::to('/') }}/assets/js/users/sign-up.0.9.js?v=2"></script>
 
     <script>
