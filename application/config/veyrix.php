@@ -94,10 +94,14 @@ return [
     // to the members' income wallet (ewallet_logs).
     'receive_wallet' => env('VEYRIX_RECEIVE_WALLET', env('DEPOSIT_WALLET', '0x4d02Eda4EE50E55D97974D0C7b8647Ea9853B0aE')),
 
-    // PDF §3 — ONE SHARED tree per slot (client decision 2026-12-18): filled
-    // top -> bottom, left -> right, whoever the sponsor is; 2 under each.
-    // Every ID earns from the 4 levels below it (30 places). Level 1..4 go to
-    // the 4 IDs above the new place: 77.5% every purchase.
+    // PDF §3 — every member's OWN tree per slot (client decision 2026-12-19):
+    // own directs (+ spillover when a sponsor lacks the slot), 2 under each,
+    // 4 levels (30 places), left -> right. The 40% direct ALWAYS goes to the
+    // buyer's original sponsor (also on spillover); the level % of the place
+    // ONLY to the tree owner (places above get nothing; on spillover that is
+    // the nearest upline with the slot). At 30/30 the same ID is reborn: its own
+    // tree fills again from Level 1 and the rebirth is placed in the sponsor's
+    // (else the nearest upline's) tree like a purchase.
     'tree' => [
         'width' => 2,
         'depth' => 4,
@@ -115,7 +119,9 @@ return [
     // PDF §5 — Rebirth: the 20% Level-4 commission of the LAST 5 IDs of
     // Level 4 (16 positions -> positions 12..16 = tree places 26..30) funds a
     // new slot of the same value (5 x 20% = 100%). Positions 1..11 pay cash.
-    // 30th direct completes the tree -> rebirth ID; 31st direct goes there.
+    // 30th place completes the tree -> the same ID is reborn (own tree empty again,
+    // 31st direct goes there) and is placed in the sponsor's / upline's tree:
+    // 40% to the original sponsor + the level % of that place to the tree owner.
     'rebirth' => [
         'enabled' => true,
         'level' => 4,

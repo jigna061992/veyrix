@@ -41,7 +41,7 @@ module.exports = async function () {
   await (await usdt.setNoReturn(true)).wait();
   const a1 = await h.bal(ctx, A);
   await h.join(ctx, A, 'D');
-  // shared tree: A top, B index 1, C index 2, D index 3 (under B) -> A is D's Level 2: 40% direct + 5% level, 95% of it
+  // own tree: D is A's 3rd direct -> A's place 3 (Level 2): A gets 40% direct + 5% level, 95% of it
   h.ok((await h.bal(ctx, A)) - a1 === h.usd(ctx, 4.5 * 0.95) && (await core.totalUnpaid()) === 0n, 'token that returns no value: purchase and payouts work (A +4.275)');
   await (await usdt.setNoReturn(false)).wait();
   await h.solvent(ctx, 'end of 06');

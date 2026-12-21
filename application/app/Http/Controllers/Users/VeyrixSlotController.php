@@ -37,7 +37,7 @@ class VeyrixSlotController extends Controller
         $purchases = VeyrixSlotPurchase::where('user_id', $member->id)->orderBy('id', 'desc')->get();
         $mock = app(MockUsdtService::class);
         $sponsor = $member->referral_id ? $member->referral : null;
-        // Where the next slot's ID would land in the shared tree and who gets Level 1..4
+        // Where the next slot's ID would land (whose tree, which place) and who gets the levels
         $placement = null;
         if ((int) $progress['next_slot'] > 0) {
             $p = $this->slots->previewPlacement($member, (int) $progress['next_slot']);
@@ -49,6 +49,10 @@ class VeyrixSlotController extends Controller
                 // the level (if any) at which the member's own sponsor gets level income too
                 'sponsorLevel' => $sponsor ? (array_search((int) $sponsor->id, array_map(fn ($u) => (int) $u->id, $p['receivers']), true) ?: null) : null,
                 'level' => $p['level'],
+                // false = spillover (sponsor lacks this slot): placed in an upline's tree
+                'direct' => (bool) $p['direct'],
+                // the 40% goes to the member's own sponsor, also on spillover (false = no sponsor)
+                'sponsorPaid' => (bool) $p['sponsor_paid'],
                 'position' => $p['position'],
             ];
         }
@@ -231,7 +235,7 @@ class VeyrixSlotController extends Controller
             $root = $nodes->firstWhere('status', VeyrixSlotNode::STATUS_ACTIVE) ?? $nodes->last();
         }
 
-        // Level network: every ID (up to 4 levels below you in the shared
+        // Level network: every ID (in your own tree, directs + spillover)
         // trees) whose purchase paid you Level 1-4 income in this slot. Taken from the
         // commissions actually paid, so it follows the contract's level rule exactly.
         $network = VeyrixCommission::with([

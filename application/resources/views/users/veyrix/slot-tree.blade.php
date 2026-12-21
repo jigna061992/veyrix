@@ -88,7 +88,7 @@
         <div class="vx-heading">
             <div>
                 <h2 class="vx-title">Slot Tree</h2>
-                <p class="vx-subtitle">One shared tree: every new member takes the first empty place, top to bottom, left to right — your directs and other members alike. You earn from the 4 levels below you (2 + 4 + 8 + 16 = 30 places). When all 30 are filled, a rebirth ID of the same slot starts a new empty tree for you.</p>
+                <p class="vx-subtitle">Your own tree: your direct referrals, 2 under each, 4 levels (30 places), filled left to right. A member whose sponsor lacks this slot can also be placed here (spillover). For each direct you get 40% + the % of its level; for spillover only the level % (the 40% goes to that member's own sponsor). When all 30 places are filled, your same ID is reborn and the tree fills again from Level 1.</p>
             </div>
             <form method="get" class="vx-tree-tools">
                 <select name="slot" class="vx-select" onchange="this.form.submit()">
@@ -147,7 +147,7 @@
                 <span class="vx-section-icon"><i class="ti ti-hierarchy-2"></i></span>
                 <div>
                     <h3 class="vx-net-title">Level Network &mdash; 4 Levels (Slot {{ $slotNumber }})</h3>
-                    <p class="vx-net-sub">Every member up to 4 levels below you whose Slot {{ $slotNumber }} ID paid you level income. Level 1 = the 2 places right below you, Level 2 = the 4 below those, and so on — whoever referred them. Amounts are what you received after the 5% fee.</p>
+                    <p class="vx-net-sub">Every member in your own tree whose Slot {{ $slotNumber }} ID paid you level income: only the tree owner gets the % of the member's level; the places above a member get nothing. Nothing comes from the trees of your directs. Amounts are what you received after the 5% fee.</p>
                 </div>
             </div>
 

@@ -65,8 +65,8 @@ module.exports = async function () {
   }
 
   const ids = await core.idCount();
-  const rebirths = (await core.queryFilter(core.filters.IdCreated())).filter((e) => e.args.cycle > 1n).length;
-  console.log('  members ' + members.length + ', IDs ' + ids + ', rebirth IDs ' + rebirths + ', checks ' + steps);
+  const rebirths = (await core.queryFilter(core.filters.Reborn())).length; // same ID, next round
+  console.log('  members ' + members.length + ', IDs ' + ids + ', rebirths ' + rebirths + ', checks ' + steps);
   h.ok(bad === 0, 'solvent after every one of ' + steps + ' steps');
   h.ok(rebirths > 0, 'rebirths happened during the run', rebirths);
 
@@ -80,7 +80,7 @@ module.exports = async function () {
   h.ok(balance === (await core.totalFunds()), 'contract balance == rebirth funds held only', h.fmt(ctx, balance));
 
   // money check: everything that came in went out or is held
-  const paidIn = (await core.queryFilter(core.filters.IdCreated())).filter((e) => e.args.cycle === 1n).reduce((s, e) => s + e.args.value, 0n);
+  const paidIn = (await core.queryFilter(core.filters.IdCreated())).reduce((s, e) => s + e.args.value, 0n); // every IdCreated is a purchase
   const held = balance;
   const outLogs = await usdt.queryFilter(usdt.filters.Transfer(await core.getAddress()));
   const paidOut = outLogs.reduce((s, e) => s + e.args.value, 0n);

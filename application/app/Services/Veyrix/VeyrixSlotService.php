@@ -16,29 +16,29 @@ use RuntimeException;
  * USDT to config('veyrix.receive_wallet'); VeyrixSlotController verifies the
  * on-chain Transfer, then calls processPaidPurchase(), which:
  *
- *  1. Creates an ID (node) for the buyer in ONE SHARED tree per slot (client
- *     decision 2026-12-18, same rule as the VeyrixCore contract). A tree
- *     starts at a "top" ID and is filled top -> bottom, left -> right
- *     (breadth first), whoever the sponsor is: the new ID goes to the first
- *     empty spot of the tree that holds the sponsor's active ID (if the
- *     sponsor has no ID of this slot, the nearest upline's). No upline with
- *     the slot -> the ID starts a new tree.
- *     top_node_id / tree_index = the tree and the breadth-first index in it
- *     (children of i: 2i+1, 2i+2); parent_node_id = the ID directly above;
- *     position = 1 left / 2 right under the parent.
- *     Every ID's own 4 levels below it = 30 spots (2 + 4 + 8 + 16).
+ *  1. Creates the buyer's ID for that slot (client decision 2026-12-19, same
+ *     rule as the VeyrixCore contract). Every member has ONE ID per slot with
+ *     an OWN tree under it: 30 places (1-2 L1, 3-6 L2, 7-14 L3, 15-30 L4),
+ *     filled left to right. The new ID goes into the sponsor's tree (next free
+ *     place); if the sponsor lacks the slot, into the nearest upline's tree
+ *     ("spillover"). Each round of a tree is one row (cycle 1, 2, ...);
+ *     parent_node_id = the tree owner's round row, position = 1..30.
  *  2. Distributes the slot value (§4):
- *       40%  Direct Commission -> the buyer's sponsor (referral_id)
- *       2.5% / 5% / 10% / 20% -> the 1st / 2nd / 3rd / 4th ID above the new
- *            spot (parent, grand-parent, ...). A direct on Root's Level 2
- *            pays Root 40% + 5%; a non-direct there pays Root only 5%.
- *       rest (22.5% + any level with no upline) -> company
- *  3. Rebirth (§5): an ID's 20% from its Level-4 spots 12..16 is kept as a
- *     rebirth fund; 5 x 20% = one full slot. When all 30 spots below it are
- *     filled, a new ID of the same slot is created for its owner (unlimited).
- *     The rebirth ID starts a NEW empty tree; the owner's later directs go
- *     there, while members whose sponsor's active ID is still in the old tree
- *     keep filling the old tree (Level 5 and deeper of its top).
+ *       40%  Direct -> ALWAYS the buyer's original sponsor, also when the ID
+ *            spilled into an upline's tree (company only if there is no sponsor).
+ *       2.5% / 5% / 10% / 20% -> ONLY the tree owner, the % of the level of
+ *            the place (L1 2.5, L2 5, L3 10, L4 20), direct or spillover.
+ *            Members on the places above get nothing; nothing from the trees
+ *            of one's directs (company).
+ *       rest -> company
+ *  3. Rebirth (§5): the owner's 20% from places 26..30 (Level-4 places 12..16)
+ *     is the rebirth fund (= 1 slot). At 30/30 the SAME ID starts its next
+ *     round (new row, cycle + 1, source rebirth) and its own tree fills again
+ *     from place 1. The rebirth is also placed like a purchase: in the sponsor's
+ *     tree (else the nearest upline's) at the next free place. The fund pays it:
+ *     40% to the original sponsor, the level % of that place only to the owner
+ *     of the tree it sits in (places 26..30: that owner's rebirth fund), rest
+ *     company. A host tree that a rebirth fills to 30/30 is reborn too. Unlimited.
  *
  * All tree changes run under one MySQL named lock + DB transaction, so two
  * purchases can never take the same position.
@@ -131,53 +131,40 @@ class VeyrixSlotService
     }
 
     /**
-     * The (up to) 4 IDs paid Level 1..4 for a new spot whose parent is
-     * $parent: the parent, its parent, ... (shared tree). Ends at a top.
+     * Who earns the level % of a place in $tree (one round row): ONLY the tree
+     * owner, the % of the level the place is on (client rule 2026-12-19).
+     * Members on the places above it earn nothing.
      *
      * @return array<int, VeyrixSlotNode> level => node whose owner is paid
      */
-    public function levelReceivers(?VeyrixSlotNode $parent): array
+    public function levelReceivers(VeyrixSlotNode $tree, int $position): array
     {
-        $depth = (int) config('veyrix.tree.depth', 4);
-        $receivers = [];
-        $n = $parent;
-        for ($k = 1; $k <= $depth && $n !== null; $k++) {
-            $receivers[$k] = $n;
-            $n = $n->parent_node_id ? VeyrixSlotNode::find($n->parent_node_id) : null;
-        }
-
-        return $receivers;
-    }
-
-    /** Depth of a breadth-first index below the top: 0 -> 0, 1-2 -> 1, 3-6 -> 2 ... */
-    public function depthOfIndex(int $index): int
-    {
-        $d = 0;
-        while ($index + 1 >= 2 ** ($d + 1)) {
-            $d++;
-        }
-
-        return $d;
+        return $position > 0 ? [$this->levelOfPosition($position) => $tree] : [];
     }
 
     /**
      * Where $member's next ID of this slot would go and who gets each level
-     * (for the confirm popup). owner = the top of the shared tree,
-     * position = breadth-first index, level = depth below the top.
-     * @return array{owner: ?User, position: ?int, level: ?int, receivers: array<int, User>}
+     * (for the confirm popup). owner = the tree owner; direct = the tree is the
+     * member's own sponsor's, else spillover. sponsor_paid = the 40% goes to the
+     * member's sponsor (always, also on spillover; false only without a sponsor).
+     * @return array{owner: ?User, position: ?int, level: ?int, direct: bool, sponsor_paid: bool, receivers: array<int, User>}
      */
     public function previewPlacement(User $member, int $slotNumber): array
     {
-        [$top, $index, $parent] = $this->findPlacement($member, $slotNumber);
+        [$tree, $position] = $this->findPlacement($member, $slotNumber);
         $receivers = [];
-        foreach ($this->levelReceivers($parent) as $k => $n) {
-            $receivers[$k] = User::find($n->user_id);
+        if ($tree !== null) {
+            foreach ($this->levelReceivers($tree, (int) $position) as $k => $n) {
+                $receivers[$k] = User::find($n->user_id);
+            }
         }
 
         return [
-            'owner' => $top ? User::find($top->user_id) : null,
-            'position' => $index,
-            'level' => $index ? $this->depthOfIndex((int) $index) : null,
+            'owner' => $tree ? User::find($tree->user_id) : null,
+            'position' => $position,
+            'level' => $position ? $this->levelOfPosition($position) : null,
+            'direct' => $tree !== null && (int) $tree->user_id === (int) $member->referral_id,
+            'sponsor_paid' => (int) $member->referral_id > 0 && User::whereKey((int) $member->referral_id)->exists(),
             'receivers' => array_filter($receivers),
         ];
     }
@@ -403,166 +390,231 @@ class VeyrixSlotService
     }
 
     /**
-     * Creates the node, then processes every rebirth it triggers (and every
-     * rebirth those trigger) breadth-first, so a long chain never recurses.
+     * Creates the purchase ID; every tree it (or a rebirth after it) fills to
+     * 30/30 is reborn: the SAME ID starts its next round and is placed in its
+     * sponsor's / upline's tree, which can fill that tree too (always an upline,
+     * so the chain ends).
      */
     protected function createNodeWithRebirths(User $owner, int $slotNumber, float $amount, string $source, ?int $purchaseId, int &$rebirthCount): VeyrixSlotNode
     {
         $completedQueue = [];
         $first = $this->placeAndDistribute($owner, $slotNumber, $amount, $source, $purchaseId, $completedQueue);
 
-        while (!empty($completedQueue)) {
-            if ($rebirthCount >= self::MAX_REBIRTHS_PER_REQUEST) {
-                throw new RuntimeException('Rebirth chain limit reached — contact support.');
-            }
-
+        $done = 0;
+        while ($completedQueue !== [] && $done < self::MAX_REBIRTHS_PER_REQUEST) {
             $completedId = array_shift($completedQueue);
             $completed = VeyrixSlotNode::where('id', $completedId)->lockForUpdate()->first();
             if ($completed === null || $completed->rebirth_node_id !== null) {
                 continue;
             }
-
-            $rebirthOwner = User::find($completed->user_id);
-            if ($rebirthOwner === null) {
-                continue;
+            $rebirthNode = $this->rebirth($completed, $completedQueue);
+            if ($rebirthNode !== null) {
+                $completed->rebirth_node_id = $rebirthNode->id;
+                $completed->save();
+                $rebirthCount++;
+                $done++;
             }
-
-            $rebirthNode = $this->placeAndDistribute($rebirthOwner, $slotNumber, $amount, VeyrixSlotNode::SOURCE_REBIRTH, null, $completedQueue);
-            $completed->rebirth_node_id = $rebirthNode->id;
-            $completed->save();
-            $rebirthCount++;
         }
 
         return $first;
     }
 
     /**
-     * @param int[] $completedQueue receives ids of trees completed by this
-     *                              placement that have a full rebirth fund
+     * A purchase ID in the sponsor's (or spillover upline's) tree.
+     *
+     * @param int[] $completedQueue receives the round rows this placement filled (30/30, fund ready)
      */
     protected function placeAndDistribute(User $owner, int $slotNumber, float $amount, string $source, ?int $purchaseId, array &$completedQueue): VeyrixSlotNode
     {
         $sponsor = ((int) $owner->referral_id > 0) ? User::find($owner->referral_id) : null;
-        // Shared tree: first empty spot of the tree holding the sponsor's (or
-        // nearest upline's) active ID. A rebirth ID always starts a new tree.
-        [$top, $index, $parent] = $source === VeyrixSlotNode::SOURCE_REBIRTH
-            ? [null, null, null]
-            : $this->findPlacement($owner, $slotNumber);
-
-        $cycle = ((int) VeyrixSlotNode::where('user_id', $owner->id)->where('slot_number', $slotNumber)->max('cycle')) + 1;
+        [$tree, $position] = $this->findPlacement($owner, $slotNumber);
 
         $node = VeyrixSlotNode::create([
             'user_id' => $owner->id,
             'slot_number' => $slotNumber,
-            'cycle' => $cycle,
-            'source' => $source,
+            'cycle' => 1,
+            'source' => VeyrixSlotNode::SOURCE_PURCHASE,
             'amount' => $amount,
             'sponsor_id' => $sponsor->id ?? null,
-            'parent_node_id' => $parent->id ?? null,
-            'tree_index' => $top ? (int) $index : 0,
-            'position' => $parent ? ((int) $index % 2 === 1 ? 1 : 2) : null,
+            'parent_node_id' => $tree->id ?? null,
+            'position' => $position,
             'status' => VeyrixSlotNode::STATUS_ACTIVE,
             'purchase_id' => $purchaseId,
         ]);
-        $node->top_node_id = $top->id ?? $node->id;
-        $node->save();
 
-        $label = ($source === VeyrixSlotNode::SOURCE_REBIRTH ? 'Rebirth' : 'Purchase').' Slot '.$slotNumber.' ($'.number_format($amount, 2).') by '.$this->shortWallet($owner->username);
-        $distributed = 0.0;
+        $label = 'Purchase Slot '.$slotNumber.' ($'.number_format($amount, 2).') by '.$this->shortWallet($owner->username);
 
-        // 40% Direct Commission -> sponsor (original sponsor, also for rebirth IDs)
-        $directPercent = (float) config('veyrix.direct_percent', 40);
-        $directAmount = $this->percentOf($amount, $directPercent);
-        if ($sponsor !== null && $directAmount > 0) {
-            $this->creditMember($sponsor, $node, null, VeyrixCommission::TYPE_DIRECT, null, $directPercent, $directAmount,
-                'Veyrix Direct Commission '.$this->pct($directPercent).' — '.$label);
-            $distributed += $directAmount;
-        }
+        $distributed = $this->payDirect($sponsor, $node, $amount, $label);
+        $distributed += $this->placeInTree($owner, $node, $tree, (int) $position, $amount, $label, $completedQueue);
 
-        // Level commission (77.5% on every purchase while 4 uplines exist):
-        // the 4 IDs above the new spot in the shared tree. Every one of them
-        // counts the spot (filled_count, level4_count on its Level 4); an ID's
-        // Level-4 spots 12..16 go to its rebirth fund; the 30th spot completes it.
-        if ($parent !== null) {
-            $depth = (int) config('veyrix.tree.depth', 4);
-            $levelPercents = (array) config('veyrix.level_percents', []);
-            $lastLevelCapacity = $this->lastLevelCapacity();
-            $rebirthEnabled = (bool) config('veyrix.rebirth.enabled', true);
-            $rebirthLevel = (int) config('veyrix.rebirth.level', 4);
-            $rebirthFrom = (int) config('veyrix.rebirth.from_position', 12);
-
-            foreach ($this->levelReceivers($parent) as $k => $receiverNode) {
-                $receiverNode = VeyrixSlotNode::where('id', $receiverNode->id)->lockForUpdate()->first();
-                $receiverNode->filled_count = (int) $receiverNode->filled_count + 1;
-                $level4Position = null;
-                if ($k === $depth) {
-                    $receiverNode->level4_count = (int) $receiverNode->level4_count + 1;
-                    $level4Position = (int) $receiverNode->level4_count; // 1..16
-                }
-
-                $percent = (float) ($levelPercents[$k] ?? 0);
-                $levelAmount = $this->percentOf($amount, $percent);
-                $receiver = User::find($receiverNode->user_id);
-                if ($receiver !== null && $levelAmount > 0) {
-                    // Rebirth (§5): this ID's 20% from its Level-4 spots 12..16
-                    $goesToRebirth = $rebirthEnabled && $k === $rebirthLevel && $level4Position !== null && $level4Position >= $rebirthFrom;
-                    if ($goesToRebirth) {
-                        $receiverNode->rebirth_fund = (float) $receiverNode->rebirth_fund + $levelAmount;
-                        VeyrixCommission::create([
-                            'receiver_id' => $receiver->id,
-                            'from_user_id' => $owner->id,
-                            'from_node_id' => $node->id,
-                            'receiver_node_id' => $receiverNode->id,
-                            'slot_number' => $slotNumber,
-                            'commission_type' => VeyrixCommission::TYPE_REBIRTH,
-                            'level' => $k,
-                            'percent' => $percent,
-                            'amount' => $levelAmount,
-                            'description' => 'Rebirth fund (Level '.$k.' position '.$level4Position.' of '.$lastLevelCapacity.') '.$this->pct($percent).' — '.$label,
-                        ]);
-                    } else {
-                        $this->creditMember($receiver, $node, $receiverNode, VeyrixCommission::TYPE_LEVEL, $k, $percent, $levelAmount,
-                            'Veyrix Level '.$k.' Commission '.$this->pct($percent).' — '.$label);
-                    }
-                    $distributed += $levelAmount;
-                }
-
-                if ($receiverNode->status === VeyrixSlotNode::STATUS_ACTIVE && (int) $receiverNode->filled_count >= $this->treeCapacity()) {
-                    $receiverNode->status = VeyrixSlotNode::STATUS_COMPLETED;
-                    $receiverNode->completed_at = now();
-                    if ($rebirthEnabled && (float) $receiverNode->rebirth_fund + 0.0001 >= (float) $receiverNode->amount) {
-                        $completedQueue[] = (int) $receiverNode->id;
-                    }
-                }
-                $receiverNode->save();
-            }
-        }
-
-        // Company share: everything not paid above (direct/level with no receiver included)
-        $companyAmount = round($amount - $distributed, 4);
-        if ($companyAmount > 0) {
-            VeyrixCommission::create([
-                'receiver_id' => null,
-                'from_user_id' => $owner->id,
-                'from_node_id' => $node->id,
-                'slot_number' => $slotNumber,
-                'commission_type' => VeyrixCommission::TYPE_COMPANY,
-                'percent' => round($companyAmount / $amount * 100, 3),
-                'amount' => $companyAmount,
-                'description' => 'Company share — '.$label,
-            ]);
-        }
+        $this->companyShare($owner, $node, $slotNumber, $amount, $distributed, $label);
 
         return $node;
     }
 
     /**
-     * Shared tree: the tree of the sponsor's active (latest) ID of this slot;
-     * if the sponsor has none, the nearest upline's. The new ID takes the
-     * first empty spot of that tree (next breadth-first index). No such
-     * upline -> [null, null, null] = the new ID starts its own tree.
+     * 40% Direct -> ALWAYS the original sponsor, also on spillover (VeyrixCore
+     * rule). No sponsor: nothing is paid here, the 40% stays in the company share.
+     * Returns the amount paid.
+     */
+    protected function payDirect(?User $sponsor, VeyrixSlotNode $node, float $amount, string $label): float
+    {
+        $directPercent = (float) config('veyrix.direct_percent', 40);
+        $directAmount = $this->percentOf($amount, $directPercent);
+        if ($sponsor === null || $directAmount <= 0) {
+            return 0.0;
+        }
+        $this->creditMember($sponsor, $node, $this->currentRow((int) $sponsor->id, (int) $node->slot_number), VeyrixCommission::TYPE_DIRECT, null, $directPercent, $directAmount,
+            'Veyrix Direct Commission '.$this->pct($directPercent).' — '.$label);
+
+        return $directAmount;
+    }
+
+    /**
+     * $node took $position of $tree (a round row; null = it sits in no tree):
+     * the level % of that place goes ONLY to the tree owner; places 26..30
+     * (Level-4 places 12..16) go to the owner's rebirth fund instead. A tree
+     * that is now 30/30 with its fund ready is added to $completedQueue.
+     * Returns the amount used (paid + funded).
+     */
+    protected function placeInTree(User $from, VeyrixSlotNode $node, ?VeyrixSlotNode $tree, int $position, float $amount, string $label, array &$completedQueue): float
+    {
+        if ($tree === null || $position < 1) {
+            return 0.0;
+        }
+        $tree = VeyrixSlotNode::where('id', $tree->id)->lockForUpdate()->first();
+        $level = $this->levelOfPosition($position);
+        $levelPercents = (array) config('veyrix.level_percents', []);
+        $rebirthEnabled = (bool) config('veyrix.rebirth.enabled', true);
+        $rebirthFrom = (int) config('veyrix.rebirth.from_position', 12);
+        $level4Position = $level === (int) config('veyrix.tree.depth', 4)
+            ? $position - $this->firstPositionOfLevel($level) + 1 : null; // 1..16
+
+        $tree->filled_count = (int) $tree->filled_count + 1;
+        if ($level4Position !== null) {
+            $tree->level4_count = (int) $tree->level4_count + 1;
+        }
+
+        $used = 0.0;
+        foreach ($this->levelReceivers($tree, $position) as $k => $receiverNode) {
+            $percent = (float) ($levelPercents[$k] ?? 0);
+            $levelAmount = $this->percentOf($amount, $percent);
+            $receiver = User::find($receiverNode->user_id);
+            if ($receiver === null || $levelAmount <= 0) {
+                continue;
+            }
+            if ($rebirthEnabled && $level4Position !== null && $level4Position >= $rebirthFrom) {
+                // Rebirth (§5): the owner's 20% from Level-4 places 12..16
+                $tree->rebirth_fund = (float) $tree->rebirth_fund + $levelAmount;
+                VeyrixCommission::create([
+                    'receiver_id' => $receiver->id,
+                    'from_user_id' => $from->id,
+                    'from_node_id' => $node->id,
+                    'receiver_node_id' => $tree->id,
+                    'slot_number' => $node->slot_number,
+                    'commission_type' => VeyrixCommission::TYPE_REBIRTH,
+                    'level' => $k,
+                    'percent' => $percent,
+                    'amount' => $levelAmount,
+                    'description' => 'Rebirth fund (Level '.$k.' position '.$level4Position.' of '.$this->lastLevelCapacity().') '.$this->pct($percent).' — '.$label,
+                ]);
+            } else {
+                $this->creditMember($receiver, $node, $tree, VeyrixCommission::TYPE_LEVEL, $k, $percent, $levelAmount,
+                    'Veyrix Level '.$k.' Commission '.$this->pct($percent).' — '.$label);
+            }
+            $used += $levelAmount;
+        }
+
+        if ((int) $tree->filled_count >= $this->treeCapacity()) {
+            $tree->status = VeyrixSlotNode::STATUS_COMPLETED;
+            $tree->completed_at = now();
+            if ($rebirthEnabled && (float) $tree->rebirth_fund + 0.0001 >= (float) $tree->amount) {
+                $completedQueue[] = (int) $tree->id;
+            }
+        }
+        $tree->save();
+
+        return $used;
+    }
+
+    /**
+     * 30/30: the SAME ID starts its next round (a new row, cycle + 1; its own
+     * tree fills again from place 1) AND it is placed like a purchase: into the
+     * sponsor's tree (else the nearest upline's) at the next free place. The
+     * fund (1 slot) pays it:
+     *   40%      -> the original sponsor (always, also on spillover)
+     *   level %  -> ONLY the owner of the tree it is placed in (places 26..30:
+     *               that owner's rebirth fund)
+     *   rest     -> company
+     * A host tree this fills to 30/30 goes into $completedQueue (reborn next).
      *
-     * @return array{0: ?VeyrixSlotNode, 1: ?int, 2: ?VeyrixSlotNode} top, index, parent
+     * @param int[] $completedQueue
+     */
+    protected function rebirth(VeyrixSlotNode $completed, array &$completedQueue = []): ?VeyrixSlotNode
+    {
+        $owner = User::find($completed->user_id);
+        if ($owner === null) {
+            return null;
+        }
+        $slotNumber = (int) $completed->slot_number;
+        $amount = (float) ($this->slotAmount($slotNumber) ?? $completed->amount);
+        $sponsor = ((int) $owner->referral_id > 0) ? User::find($owner->referral_id) : null;
+        [$host, $position] = $this->findPlacement($owner, $slotNumber);
+
+        $node = VeyrixSlotNode::create([
+            'user_id' => $owner->id,
+            'slot_number' => $slotNumber,
+            'cycle' => (int) $completed->cycle + 1,
+            'source' => VeyrixSlotNode::SOURCE_REBIRTH,
+            'amount' => $amount,
+            'sponsor_id' => $sponsor->id ?? null,
+            'parent_node_id' => $host->id ?? null, // round row of the tree the rebirth sits in
+            'position' => $position,
+            'status' => VeyrixSlotNode::STATUS_ACTIVE,
+        ]);
+        $completed->rebirth_fund = max(0, round((float) $completed->rebirth_fund - $amount, 4));
+
+        $label = 'Rebirth Slot '.$slotNumber.' ($'.number_format($amount, 2).') by '.$this->shortWallet($owner->username);
+
+        $distributed = $this->payDirect($sponsor, $node, $amount, $label);
+        $distributed += $this->placeInTree($owner, $node, $host, (int) $position, $amount, $label, $completedQueue);
+
+        $this->companyShare($owner, $node, $slotNumber, $amount, $distributed, $label);
+
+        return $node;
+    }
+
+    protected function companyShare(User $owner, VeyrixSlotNode $node, int $slotNumber, float $amount, float $distributed, string $label): void
+    {
+        $companyAmount = round($amount - $distributed, 4);
+        if ($companyAmount <= 0) {
+            return;
+        }
+        VeyrixCommission::create([
+            'receiver_id' => null,
+            'from_user_id' => $owner->id,
+            'from_node_id' => $node->id,
+            'slot_number' => $slotNumber,
+            'commission_type' => VeyrixCommission::TYPE_COMPANY,
+            'percent' => round($companyAmount / $amount * 100, 3),
+            'amount' => $companyAmount,
+            'description' => 'Company share — '.$label,
+        ]);
+    }
+
+    /** A member's current round row of a slot. */
+    protected function currentRow(int $userId, int $slotNumber): ?VeyrixSlotNode
+    {
+        return VeyrixSlotNode::where('user_id', $userId)->where('slot_number', $slotNumber)->orderByDesc('cycle')->orderByDesc('id')->first();
+    }
+
+    /**
+     * The tree a new ID goes into: the sponsor's current round row of this
+     * slot; if the sponsor lacks the slot, the nearest upline's (spillover).
+     * No such upline -> [null, null]. Position = next free place 1..30 (a full
+     * tree is reborn at once, so there is always a free place).
+     *
+     * @return array{0: ?VeyrixSlotNode, 1: ?int}
      */
     protected function findPlacement(User $owner, int $slotNumber): array
     {
@@ -571,24 +623,16 @@ class VeyrixSlotService
 
         while ($candidateId > 0 && !isset($visited[$candidateId])) {
             $visited[$candidateId] = true;
+            $row = $this->currentRow($candidateId, $slotNumber);
+            if ($row !== null) {
+                $used = (int) VeyrixSlotNode::where('parent_node_id', $row->id)->max('position');
 
-            $active = VeyrixSlotNode::where('user_id', $candidateId)
-                ->where('slot_number', $slotNumber)
-                ->orderBy('id', 'desc')
-                ->first();
-
-            if ($active !== null) {
-                $top = VeyrixSlotNode::find($active->top_node_id ?: $active->id);
-                $index = ((int) VeyrixSlotNode::where('top_node_id', $top->id)->max('tree_index')) + 1;
-                $parent = VeyrixSlotNode::where('top_node_id', $top->id)->where('tree_index', intdiv($index - 1, 2))->first();
-
-                return [$top, $index, $parent];
+                return [$row, max($used, (int) $row->filled_count) + 1];
             }
-
             $candidateId = (int) User::where('id', $candidateId)->value('referral_id');
         }
 
-        return [null, null, null];
+        return [null, null];
     }
 
     protected function creditMember(User $receiver, VeyrixSlotNode $fromNode, ?VeyrixSlotNode $receiverNode, string $type, ?int $level, float $percent, float $amount, string $description): void
@@ -651,34 +695,25 @@ class VeyrixSlotService
     // ------------------------------------------------------------------
 
     /**
-     * The 4 levels below $root in the shared tree as fixed position arrays,
-     * left to right: [1 => [2 nodes|null], 2 => [4], 3 => [8], 4 => [16]].
+     * One round of $root's own tree as fixed position arrays:
+     * [1 => [2 nodes|null], 2 => [4], 3 => [8], 4 => [16]].
      */
     public function treeLevels(VeyrixSlotNode $root): array
     {
+        $width = (int) config('veyrix.tree.width', 2);
         $depth = (int) config('veyrix.tree.depth', 4);
-        $topId = (int) ($root->top_node_id ?: $root->id);
-        $index = (int) $root->tree_index;
 
-        $ranges = [];
-        $wanted = [];
-        for ($d = 1; $d <= $depth; $d++) {
-            $width = 2 ** $d;
-            $start = ($index + 1) * $width - 1; // first index $d levels below
-            $ranges[$d] = [$start, $width];
-            $wanted = array_merge($wanted, range($start, $start + $width - 1));
-        }
-
-        $byIndex = VeyrixSlotNode::where('top_node_id', $topId)->whereIn('tree_index', $wanted)
+        $byPosition = VeyrixSlotNode::where('parent_node_id', $root->id)
             ->with(['user' => fn ($q) => $q->select('id', 'username', 'system_id', 'firstname', 'lastname', 'referral_id')])
             ->get()
-            ->keyBy(fn ($n) => (int) $n->tree_index);
+            ->keyBy(fn ($n) => (int) $n->position);
 
         $levels = [];
-        foreach ($ranges as $d => [$start, $width]) {
+        for ($d = 1; $d <= $depth; $d++) {
+            $first = $this->firstPositionOfLevel($d);
             $row = [];
-            for ($i = 0; $i < $width; $i++) {
-                $row[$i] = $byIndex->get($start + $i);
+            for ($i = 0; $i < $width ** $d; $i++) {
+                $row[$i] = $byPosition->get($first + $i);
             }
             $levels[$d] = $row;
         }

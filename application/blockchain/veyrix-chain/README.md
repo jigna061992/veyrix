@@ -66,8 +66,8 @@ SIM=03-rebirth npx hardhat run scripts/sim/run-one.js             (Git Bash)
 | Simulation | Shu tapase |
 |---|---|
 | 01-register-buy | Register, slot kram, 40% direct, levels, 5% fee, company share |
-| 02-own-tree | Shared tree (upar thi niche, dabe thi jamne), Root → aa3f → 96f6 example, 4 upline ma 77.5%, sponsor pase slot na hoy to |
-| 03-rebirth | 30 places bharay, Level-4 places 12–16 nu fund, rebirth ID navu khali tree, juna tree ma Level 5 thi aagal |
+| 02-own-tree | Potanu tree (khali potana directs + spillover), direct ne 40% + level %, tree ni upar na place ne niche na level, spillover ma 40% Company |
+| 03-rebirth | Koi pan 30 places, places 26–30 nu fund, e j ID nu rebirth (round 2, tree fari Level 1 thi), 40% original sponsor ne, unlimited |
 | 04-one-stroke | Slot 1–7 ek saathe, daily 2.5%, 2x cap (gross) |
 | 05-weekly-pools | Salary (4 stage, 16 weeks), Reward (week na nava directs, top 3), Lottery, Monday UTC |
 | 06-unpaid-retry | Transfer fail thay to `unpaid`, `payUnpaid()`, return-value vagar no token |
@@ -134,7 +134,7 @@ npx hardhat run scripts/company-buy.js --network bscTestnet
 8. **Buy:** VeyrixCore `buySlot(1)`.
 9. **Wallets tapaso:**
    - Sponsor ne 40% × 95% = **3.80 USDT** (Slot 1 par).
-   - Tree na upline ne levels × 95%.
+   - Level % (2.5 / 5 / 10 / 20) fakt tree na maalik ne × 95%; uper ni jagya vala ne kai nahi.
    - Company ne baki bhaag, fee vagar.
    - Contract ma 9.5% pool anamat (`reservedOpen`).
 10. **Bijo direct:** e j sponsor heth bijo wallet → Level 1 2.5% sponsor ne (tree maalik).
@@ -151,13 +151,13 @@ npx hardhat run scripts/company-buy.js --network bscTestnet
 | Bhaag | % | Kone |
 |---|---|---|
 | Direct | 40% | Buyer no sponsor (original sponsor, rebirth par pan) |
-| Level 1 / 2 / 3 / 4 | 2.5 / 5 / 10 / 20% | Shared tree ma navi place ni upar na 4 ID (parent, ena parent, …) |
+| Level 1 / 2 / 3 / 4 | 2.5 / 5 / 10 / 20% | Khali e ek tree ni andar: upar no place (Level 1), …, tree maalik ne e place na level no %. Tree maalik thi upar koi ne nahi (Company) |
 | Pool anamat | 9.5% | Salary 4×1% + Reward 2% + Lottery 1% (weekly) + One Stroke 2.5% (daily) |
 | Company | baki (13% jo 4 upline hoy) | Company wallet. Na vaprayelu pool pan close vakhte company ne |
 
 - **Payout fee:** member ne jati darek rakam par 5% company ne (`PAYOUT_FEE_BPS = 500`), member ne 95%. Company ni potani income par fee nathi. **Aa 5% no niyam confirm karjo** (pehla aa withdraw vakhte hato, have withdraw nathi).
-- **Tree (2026-12-18):** dar slot nu EK shared tree. Navo member sponsor ni active ID vala tree ni pehli khali jagya par bese (upar thi niche, dabe thi jamne), sponsor koi pan hoy. Sponsor pase e slot na hoy to upar na upline nu tree. Koi upline pase na hoy to navu tree (top).
-- **Rebirth:** ID ni niche na 4 level na 30 places bharay etle rebirth. Level-4 places 12–16 nu 20% fund ma jay (5 × 20% = 1 slot). Rebirth ID navu khali tree sharu kare; maalik na pachhi na directs tya jay. Juni ID juna tree ma j rahe, ane jemna sponsor ni active ID juna tree ma che te juna tree ma (Level 5 thi aagal) bharata rahe.
+- **Tree (2026-12-19):** dar member ni dar slot ma EK ID ane enu potanu tree (30 places, dabe thi jamne). Navo member sponsor na tree ma bese ane sponsor ne 40% + level % madse. Sponsor pase e slot na hoy to upar na upline na tree ma bese (spillover): 40% koi member ne nahi (Company), khali level %.
+- **Rebirth:** tree maalik nu 20% places 26–30 parthi fund ma jay (5 × 20% = 1 slot). 30mi place bharay etle **e j ID** nu rebirth: tree khali thai fari Level 1 thi bharay (round 2, 3, …). Fund kharidi ni jem vahenchay: 40% original sponsor ne, 9.5% pool, baki Company ne.
 - **Week:** Monday 00:00 UTC thi (IST Monday 5:30 AM). **Divas:** 00:00 UTC.
 
 ---
@@ -171,7 +171,7 @@ npx hardhat run scripts/company-buy.js --network bscTestnet
 | `buyOneStroke()` | Slot vagar no member | Slot 1–7 ek saathe, 1,200 USDT |
 | `run(maxSteps)` | Koi pan | Divas/week close + queue payouts |
 | `payUnpaid(address)` | Koi pan | Atkelu payment fari mokle |
-| Views | — | `members`, `getId`, `treeOf`, `treeSize`, `treeAt`, `activeNode`, `price`, `weekBusiness`, `dayBusiness`, `topOfWeek`, `stageMembers`, `oneStroke`, `pending`, `accounted`, `unpaid` |
+| Views | — | `members`, `getId`, `treeOf(id, round)`, `activeNode`, `price`, `weekBusiness`, `dayBusiness`, `topOfWeek`, `stageMembers`, `oneStroke`, `pending`, `accounted`, `unpaid` |
 
 ---
 

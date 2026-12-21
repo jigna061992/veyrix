@@ -13,7 +13,7 @@
         <div class="vx-heading">
             <div>
                 <h2 class="vx-title">Rebirth &amp; Auto Upgrade</h2>
-                <p class="vx-subtitle">Level-4 positions {{ $from }}–{{ $last }} ({{ $needed }} positions) of every slot ID feed its rebirth fund. When the fund reaches the slot price a new ID of the same slot is placed automatically.</p>
+                <p class="vx-subtitle">Level-4 positions {{ $from }}–{{ $last }} ({{ $needed }} positions) of every slot ID feed its rebirth fund. When the fund reaches the slot price the same ID is reborn automatically: its tree starts again from Level 1, and the rebirth is placed in the sponsor's (or nearest upline's) tree like a purchase.</p>
             </div>
         </div>
 

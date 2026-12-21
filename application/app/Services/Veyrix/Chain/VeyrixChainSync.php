@@ -21,7 +21,10 @@ use RuntimeException;
  * The chain is the truth: nothing here decides or pays anything.
  *
  *   Registered      -> users (created if missing, chain_registered = 1)
- *   IdCreated       -> veyrix_slot_nodes (+ veyrix_slot_purchases for paid IDs)
+ *   IdCreated       -> veyrix_slot_nodes (+ veyrix_slot_purchases), placed in the tree owner's round row
+ *   Reborn          -> a new veyrix_slot_nodes row (same chain_node_id, cycle + 1, source rebirth):
+ *                      the same ID's next round (its own tree fills again from place 1) AND the
+ *                      place it takes in the sponsor's / upline's tree (parent_node_id + position)
  *   Payout          -> ewallet_logs + veyrix_commissions / veyrix_pool_payouts
  *   RebirthFunded   -> veyrix_commissions (type rebirth) + node rebirth_fund
  *   OneStrokeJoined -> veyrix_one_stroke
@@ -179,6 +182,7 @@ class VeyrixChainSync
             match ($decoded['event']) {
                 'Registered' => $this->onRegistered($decoded, $ctx),
                 'IdCreated' => $this->onIdCreated($decoded, $ctx),
+                'Reborn' => $this->onReborn($decoded, $ctx),
                 'Payout' => $this->onPayout($decoded, $ctx),
                 'RebirthFunded' => $this->onRebirthFunded($decoded, $ctx),
                 'OneStrokeJoined' => $this->onOneStrokeJoined($decoded, $ctx),
@@ -205,8 +209,12 @@ class VeyrixChainSync
         return match ($topic0) {
             ChainAbi::EV_REGISTERED => ['event' => 'Registered', 'member' => ChainAbi::addressWord($t[1]), 'sponsor' => ChainAbi::addressWord($t[2]), 'id' => (int) ChainAbi::uint($w[0])],
             ChainAbi::EV_ID_CREATED => ['event' => 'IdCreated', 'id' => (int) ChainAbi::uint($t[1]), 'owner' => ChainAbi::addressWord($t[2]),
-                'slot' => (int) ChainAbi::uint($w[0]), 'cycle' => (int) ChainAbi::uint($w[1]), 'top' => (int) ChainAbi::uint($w[2]),
-                'parent' => (int) ChainAbi::uint($w[3]), 'index' => (int) ChainAbi::uint($w[4]), 'value' => $amt($w[5])],
+                'slot' => (int) ChainAbi::uint($w[0]), 'tree' => (int) ChainAbi::uint($w[1]), 'tree_cycle' => (int) ChainAbi::uint($w[2]),
+                'place' => (int) ChainAbi::uint($w[3]), 'direct' => ChainAbi::uint($w[4]) === '1', 'value' => $amt($w[5])],
+            ChainAbi::EV_REBORN => ['event' => 'Reborn', 'id' => (int) ChainAbi::uint($t[1]), 'owner' => ChainAbi::addressWord($t[2]),
+                'slot' => (int) ChainAbi::uint($w[0]), 'cycle' => (int) ChainAbi::uint($w[1]), 'value' => $amt($w[2]),
+                'tree' => (int) ChainAbi::uint($w[3]), 'tree_cycle' => (int) ChainAbi::uint($w[4]),
+                'place' => (int) ChainAbi::uint($w[5]), 'direct' => ChainAbi::uint($w[6]) === '1'],
             ChainAbi::EV_PAYOUT => ['event' => 'Payout', 'to' => ChainAbi::addressWord($t[1]), 'kind' => (int) ChainAbi::uint($t[2]),
                 'level' => (int) ChainAbi::uint($w[0]), 'ref' => (int) ChainAbi::uint($w[1]), 'gross' => $amt($w[2]), 'net' => $amt($w[3])],
             ChainAbi::EV_REBIRTH_FUNDED => ['event' => 'RebirthFunded', 'node' => (int) ChainAbi::uint($t[1]), 'from_id' => (int) ChainAbi::uint($t[2]), 'amount' => $amt($w[0])],
@@ -287,86 +295,123 @@ class VeyrixChainSync
         return $root !== '' && strtolower($wallet) === $root;
     }
 
+    /**
+     * A purchase. Every round of an ID's own tree is one veyrix_slot_nodes row
+     * (same chain_node_id, cycle 1, 2, ...); the new ID is placed in the row of
+     * the round its tree owner was on (tree + tree_cycle).
+     */
     protected function onIdCreated(array $e, array $ctx): void
     {
         $owner = $this->requireUser($e['owner']);
-        // shared tree: the ID directly above (0 = this ID starts a tree) and the tree's top
-        $parent = $e['parent'] > 0 ? VeyrixSlotNode::where('chain_node_id', $e['parent'])->first() : null;
-        $top = $e['top'] !== $e['id'] ? VeyrixSlotNode::where('chain_node_id', $e['top'])->first() : null;
-        $isRebirth = $e['cycle'] > 1;
+        $tree = $e['tree'] > 0 ? $this->roundRow($e['tree'], $e['tree_cycle'], true) : null;
         $value = (float) $e['value'];
 
-        $purchase = null;
-        if (!$isRebirth) {
-            $oneStroke = $this->txInput($ctx['tx']) === '0x46f402a7'; // buyOneStroke()
-            $purchase = new VeyrixSlotPurchase([
-                'user_id' => $owner->id,
-                'slot_number' => $e['slot'],
-                'amount' => $value,
-                'tx_hash' => $oneStroke ? $ctx['tx'].'#'.$e['slot'] : $ctx['tx'],
-                'payment_mode' => 'chain',
-                'from_wallet' => $this->chain->normalize($owner->username),
-                'to_wallet' => $this->chain->coreAddress(),
-            ]);
-            $purchase->created_at = $ctx['time'];
-            $purchase->save();
+        $oneStroke = $this->txInput($ctx['tx']) === '0x46f402a7'; // buyOneStroke()
+        $purchase = new VeyrixSlotPurchase([
+            'user_id' => $owner->id,
+            'slot_number' => $e['slot'],
+            'amount' => $value,
+            'tx_hash' => $oneStroke ? $ctx['tx'].'#'.$e['slot'] : $ctx['tx'],
+            'payment_mode' => 'chain',
+            'from_wallet' => $this->chain->normalize($owner->username),
+            'to_wallet' => $this->chain->coreAddress(),
+        ]);
+        $purchase->created_at = $ctx['time'];
+        $purchase->save();
+
+        $node = new VeyrixSlotNode([
+            'user_id' => $owner->id,
+            'slot_number' => $e['slot'],
+            'cycle' => 1,
+            'source' => VeyrixSlotNode::SOURCE_PURCHASE,
+            'amount' => $value,
+            'sponsor_id' => $owner->referral_id ?: null,
+            'parent_node_id' => $tree->id ?? null,
+            'position' => $tree ? $e['place'] : null,
+            'status' => VeyrixSlotNode::STATUS_ACTIVE,
+            'purchase_id' => $purchase->id,
+        ]);
+        $node->chain_node_id = $e['id'];
+        $node->created_at = $ctx['time'];
+        $node->save();
+
+        $purchase->node_id = $node->id;
+        $purchase->save();
+
+        $this->markPlaced($tree, (int) $e['place'], $ctx);
+
+        $this->slots->updateMemberAfterPurchase(User::find($owner->id), $value);
+    }
+
+    /**
+     * A place of $tree (a round row) was taken: a purchase ID (IdCreated) or a reborn ID (Reborn).
+     * A full round (place 30) is completed; the host's own Reborn follows in the same tx.
+     */
+    protected function markPlaced(?VeyrixSlotNode $tree, int $place, array $ctx): void
+    {
+        if ($tree === null) {
+            return;
         }
+        $tree->filled_count = $place;
+        $tree->level4_count = max(0, $place - 14);
+        if ($place >= 30 && $tree->status !== VeyrixSlotNode::STATUS_COMPLETED) {
+            $tree->status = VeyrixSlotNode::STATUS_COMPLETED; // round full; Reborn follows in the same tx
+            $tree->completed_at = $ctx['time'];
+        }
+        $tree->save();
+    }
+
+    /**
+     * The same ID starts round $e['cycle']: a new row; the full round row keeps its tree as history.
+     * The reborn ID is also placed like a purchase: in the round row of its sponsor's (or an
+     * upline's) tree, at $e['place'] (tree 0 = it sits in no tree). The 40% / level payouts follow
+     * as Payout events (40% always to the original sponsor, the level % only to the tree owner).
+     */
+    protected function onReborn(array $e, array $ctx): void
+    {
+        $owner = $this->requireUser($e['owner']);
+        $value = (float) $e['value'];
+        $prev = $this->roundRow($e['id'], $e['cycle'] - 1, true);
+        $host = $e['tree'] > 0 ? $this->roundRow($e['tree'], $e['tree_cycle'], true) : null;
 
         $node = new VeyrixSlotNode([
             'user_id' => $owner->id,
             'slot_number' => $e['slot'],
             'cycle' => $e['cycle'],
-            'source' => $isRebirth ? VeyrixSlotNode::SOURCE_REBIRTH : VeyrixSlotNode::SOURCE_PURCHASE,
+            'source' => VeyrixSlotNode::SOURCE_REBIRTH,
             'amount' => $value,
             'sponsor_id' => $owner->referral_id ?: null,
-            'parent_node_id' => $parent->id ?? null,
-            'tree_index' => $e['index'],
-            'position' => $parent ? ($e['index'] % 2 === 1 ? 1 : 2) : null,
+            'parent_node_id' => $host->id ?? null, // round row of the tree the rebirth was placed in
+            'position' => $host ? $e['place'] : null,
             'status' => VeyrixSlotNode::STATUS_ACTIVE,
-            'purchase_id' => $purchase->id ?? null,
         ]);
         $node->chain_node_id = $e['id'];
         $node->created_at = $ctx['time'];
         $node->save();
-        $node->top_node_id = $top->id ?? $node->id;
-        $node->save();
 
-        if ($purchase) {
-            $purchase->node_id = $node->id;
-            $purchase->save();
-        }
-
-        if ($isRebirth) {
-            // the completed tree whose fund paid for this ID
-            $prev = VeyrixSlotNode::where('user_id', $owner->id)->where('slot_number', $e['slot'])
-                ->where('cycle', $e['cycle'] - 1)->lockForUpdate()->first();
-            if ($prev) {
-                $prev->rebirth_fund = max(0, round((float) $prev->rebirth_fund - $value, 4));
-                $prev->rebirth_node_id = $node->id;
-                $prev->save();
+        if ($prev) {
+            $prev->rebirth_fund = max(0, round((float) $prev->rebirth_fund - $value, 4));
+            $prev->rebirth_node_id = $node->id;
+            if ($prev->status !== VeyrixSlotNode::STATUS_COMPLETED) {
+                $prev->status = VeyrixSlotNode::STATUS_COMPLETED;
+                $prev->completed_at = $ctx['time'];
             }
+            $prev->save();
         }
 
-        // the (up to) 4 IDs above count this new spot, like the contract's _levels()
-        $capacity = $this->slots->treeCapacity();
-        $up = $parent;
-        for ($k = 1; $k <= 4 && $up !== null; $k++) {
-            $up = VeyrixSlotNode::where('id', $up->id)->lockForUpdate()->first();
-            $up->filled_count = (int) $up->filled_count + 1;
-            if ($k === 4) {
-                $up->level4_count = (int) $up->level4_count + 1;
-            }
-            if ((int) $up->filled_count >= $capacity && $up->status !== VeyrixSlotNode::STATUS_COMPLETED) {
-                $up->status = VeyrixSlotNode::STATUS_COMPLETED;
-                $up->completed_at = $ctx['time'];
-            }
-            $up->save();
-            $up = $up->parent_node_id ? VeyrixSlotNode::find($up->parent_node_id) : null;
+        $this->markPlaced($host, (int) $e['place'], $ctx);
+    }
+
+    /** Row of chain ID $chainId for round $cycle (null = its latest round). */
+    protected function roundRow(int $chainId, ?int $cycle = null, bool $lock = false): ?VeyrixSlotNode
+    {
+        $q = VeyrixSlotNode::where('chain_node_id', $chainId);
+        $cycle === null ? $q->orderByDesc('cycle') : $q->where('cycle', $cycle);
+        if ($lock) {
+            $q->lockForUpdate();
         }
 
-        if (!$isRebirth) {
-            $this->slots->updateMemberAfterPurchase(User::find($owner->id), $value);
-        }
+        return $q->first();
     }
 
     protected function onPayout(array $e, array $ctx): void
@@ -383,7 +428,8 @@ class VeyrixChainSync
         $feeText = $fee > 0 ? ' · 5% fee $'.number_format($fee, 4).', received $'.number_format($net, 4) : '';
 
         if ($type === 'direct' || $type === 'level') {
-            $from = VeyrixSlotNode::where('chain_node_id', $e['ref'])->first();
+            // latest round row: for a rebirth's 40% (level 1 on a direct payout) the Reborn row
+            $from = $this->roundRow($e['ref']);
             // The company's OWN purchase has no sponsor: the contract keeps that
             // 40% for the company. It is company share, not a direct commission,
             // so it stays in the company receipt row (onCompanyReceived).
@@ -405,7 +451,7 @@ class VeyrixChainSync
                 'receiver_id' => $user->id,
                 'from_user_id' => $from->user_id ?? 0,
                 'from_node_id' => $from->id ?? 0,
-                'receiver_node_id' => $type === 'level' && $from ? $this->receiverNode($user->id, $from) : null,
+                'receiver_node_id' => $type === 'level' && $from ? $this->receiverNode($user->id, (int) $from->slot_number) : null,
                 'slot_number' => $from->slot_number ?? 0,
                 'commission_type' => $type,
                 'level' => $type === 'level' ? $e['level'] : null,
@@ -467,8 +513,10 @@ class VeyrixChainSync
 
     protected function onRebirthFunded(array $e, array $ctx): void
     {
-        $tree = VeyrixSlotNode::where('chain_node_id', $e['node'])->lockForUpdate()->first();
-        $from = VeyrixSlotNode::where('chain_node_id', $e['from_id'])->first();
+        $tree = $this->roundRow($e['node'], null, true); // the round being filled (Reborn comes later)
+        // latest round row of the paying ID: for a purchase its only row, for a rebirth the Reborn row
+        // (the Reborn event is handled before the RebirthFunded of its own placement)
+        $from = $this->roundRow($e['from_id']);
         if ($tree === null) {
             return;
         }
@@ -476,8 +524,7 @@ class VeyrixChainSync
         $tree->rebirth_fund = round((float) $tree->rebirth_fund + $amount, 4);
         $tree->save();
 
-        // IdCreated of $from (same tx, earlier log) already counted it on $tree's Level 4
-        $level4Position = (int) $tree->level4_count;
+        $level4Position = (int) ($from->position ?? 0) - 14; // places 26..30 = Level-4 places 12..16
         $c = new VeyrixCommission([
             'receiver_id' => $tree->user_id,
             'from_user_id' => $from->user_id ?? 0,
@@ -532,7 +579,7 @@ class VeyrixChainSync
         foreach (DB::table('veyrix_chain_events')->where('tx_hash', $ctx['tx'])->where('event', 'Payout')->pluck('data') as $json) {
             $p = json_decode((string) $json, true);
             if ($this->chain->isCompany($p['to'] ?? '') && in_array((int) ($p['kind'] ?? 0), [1, 2], true)) {
-                $from = VeyrixSlotNode::where('chain_node_id', (int) ($p['ref'] ?? 0))->first();
+                $from = $this->roundRow((int) ($p['ref'] ?? 0));
                 if (!$this->isCompanyOwnDirect($p, $from)) {
                     $own += (float) $p['gross']; // shown as the company's direct/level income
                 }
@@ -592,17 +639,10 @@ class VeyrixChainSync
     }
 
     /** The receiver's node on the path above $from (its tree, or the tree above that, ...). */
-    protected function receiverNode(int $userId, VeyrixSlotNode $from): ?int
+    /** The receiver's current round row in this slot (a level is paid inside the tree of that round). */
+    protected function receiverNode(int $userId, int $slot): ?int
     {
-        $node = $from;
-        for ($i = 0; $i < 8 && $node && $node->parent_node_id; $i++) {
-            $node = VeyrixSlotNode::find($node->parent_node_id);
-            if ($node && (int) $node->user_id === $userId) {
-                return $node->id;
-            }
-        }
-
-        return null;
+        return VeyrixSlotNode::where('user_id', $userId)->where('slot_number', $slot)->orderByDesc('cycle')->value('id');
     }
 
     protected function ewallet(User $user, string $type, string $desc, float $gross, float $fee, float $net, string $time): EarningWallet

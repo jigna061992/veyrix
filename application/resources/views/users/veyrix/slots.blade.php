@@ -8,14 +8,6 @@
     $chainMode = $chainMode ?? false; // VeyrixCore contract + Mock USDT in the member's own wallet
     $walletMode = $demoMode || $chainMode; // a Mock USDT balance to check before paying
     $hasFunds = $nextSlot > 0 && $mockBalance >= $nextAmount;
-    // Which step of "how to activate" the member is on (1..4)
-    if ($nextSlot === 0) {
-        $step = 4;
-    } elseif ($walletMode && !$hasFunds) {
-        $step = 1;
-    } else {
-        $step = 2;
-    }
 @endphp
 
 @section('extra')
@@ -28,18 +20,6 @@
     .vx-stat span { display: block; color: #9bb5d9; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
     .vx-stat b { display: block; color: #fff; font-size: 1.55rem; font-weight: 800; line-height: 1.2; margin-top: .2rem; }
     .vx-stat small { color: #7dd3fc; font-size: .74rem; }
-
-    /* ---- how to activate stepper ---- */
-    .vx-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; counter-reset: vxstep; }
-    @media (max-width: 991.98px) { .vx-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .vx-step { position: relative; padding: .85rem .9rem .85rem 3.1rem; border-radius: 14px; border: 1px solid rgba(56, 189, 248, .18); background: rgba(8, 21, 47, .55); }
-    .vx-step::before { counter-increment: vxstep; content: counter(vxstep); position: absolute; left: .8rem; top: .85rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .85rem; background: rgba(130, 152, 181, .18); color: #8298B5; }
-    .vx-step b { display: block; color: #DCE8F7; font-size: .9rem; }
-    .vx-step small { color: #8298B5; font-size: .74rem; line-height: 1.35; display: block; margin-top: .15rem; }
-    .vx-step.is-done { border-color: rgba(0, 217, 154, .35); }
-    .vx-step.is-done::before { content: "✓"; background: rgba(0, 217, 154, .18); color: #00D99A; }
-    .vx-step.is-current { border-color: rgba(0, 217, 255, .7); background: rgba(8, 123, 255, .14); box-shadow: 0 0 22px rgba(0, 217, 255, .15); }
-    .vx-step.is-current::before { background: linear-gradient(135deg, #087BFF, #00D9FF); color: #fff; }
 
     /* ---- demo wallet ---- */
     .vx-demo { border-color: rgba(255, 181, 71, .45); }
@@ -104,7 +84,6 @@
         .vx-slot { padding: .8rem; }
         .vx-slot-amount { font-size: 1.4rem; }
         .vx-stat b { font-size: 1.3rem; }
-        .vx-steps { grid-template-columns: 1fr; }
     }
 </style>
 @endsection
@@ -127,35 +106,6 @@
             <div class="vx-stat"><span>Next Slot</span><b>{{ $nextSlot > 0 ? '$'.number_format($nextAmount, 0) : 'All done' }}</b><small>{{ $nextSlot > 0 ? 'Slot '.$nextSlot : 'Every slot active' }}</small></div>
             <div class="vx-stat"><span>Total Invested</span><b>${{ number_format($investedTotal, 2) }}</b><small>{{ $purchases->count() }} purchase(s)</small></div>
             <div class="vx-stat"><span>Slot Income</span><b>${{ number_format($income['total_cash'], 2) }}</b><small>Direct ${{ number_format($income['direct'], 2) }} · Level ${{ number_format($income['level'], 2) }}</small></div>
-        </div>
-
-        {{-- How to activate --}}
-        <div class="vx-card">
-            <div class="vx-section-head">
-                <span class="vx-section-icon"><i class="ti ti-route"></i></span>
-                <div>
-                    <h3 class="vx-section-title">How to activate a slot</h3>
-                    <p class="vx-section-sub">Follow the 4 steps — the highlighted step is where you are now.</p>
-                </div>
-            </div>
-            <div class="vx-steps">
-                <div class="vx-step {{ $step > 1 ? 'is-done' : ($step === 1 ? 'is-current' : '') }}">
-                    <b>{{ $chainMode ? 'Get Mock USDT' : ($demoMode ? 'Get Demo USDT' : 'Keep USDT ready') }}</b>
-                    <small>{{ $chainMode ? 'Get test Mock USDT into your wallet from the faucet (test token, no real money).' : ($demoMode ? 'Add Mock USDT to your demo wallet (free, no real money).' : 'Hold enough USDT (BEP20) in your registered wallet.') }}</small>
-                </div>
-                <div class="vx-step {{ $step > 2 ? 'is-done' : ($step === 2 ? 'is-current' : '') }}">
-                    <b>Click “Activate”</b>
-                    <small>Only the glowing “Next” slot can be activated{{ $nextSlot > 0 ? ' — now Slot '.$nextSlot.' ($'.number_format($nextAmount, 0).')' : '' }}.</small>
-                </div>
-                <div class="vx-step {{ $step > 3 ? 'is-done' : ($step === 3 ? 'is-current' : '') }}">
-                    <b>Confirm &amp; pay</b>
-                    <small>Check the price and the commission split, then confirm the payment.</small>
-                </div>
-                <div class="vx-step {{ $hasSlot ? 'is-done' : '' }} {{ $step === 4 ? 'is-current' : '' }}">
-                    <b>Tree &amp; income</b>
-                    <small>You get the first empty place in your sponsor's shared tree; your sponsor is paid instantly. Track it in Slot Tree.</small>
-                </div>
-            </div>
         </div>
 
         @if($walletMode)
@@ -214,7 +164,7 @@
                 <span class="vx-section-icon"><i class="ti ti-percentage"></i></span>
                 <div>
                     <h3 class="vx-section-title">Commission on every slot &amp; every rebirth</h3>
-                    <p class="vx-section-sub">One shared tree per slot, filled top to bottom, left to right, whoever the sponsor is (2 under each, 30 places in the 4 levels below you). Every purchase pays 77.5%: Direct 40% to the sponsor + Levels 1–4 to the 4 IDs above the place. When your direct is placed below you, you get Direct 40% + the % of that level; any other member below you pays you the level % only. When your 30 places are filled, the last 5 Level-4 places pay for your rebirth ID, which starts a new empty tree for you.</p>
+                    <p class="vx-section-sub">Your tree holds your own direct referrals (2 under each, 4 levels, 30 places), left to right. For each direct you get 40% + the % of the level it is placed on; only you (the tree owner) earn from your tree, the places above it get nothing. You get nothing from the trees of your directs. If a sponsor lacks the slot, the member is placed in the nearest upline's tree (spillover): the tree owner gets only the level %, and the 40% still goes to the member's own sponsor. When 30 places are filled, the last 5 Level-4 places pay for your rebirth: the same ID starts again, your tree fills again from Level 1, and the rebirth is placed in your sponsor's tree (or an upline's) like a new purchase.</p>
                 </div>
             </div>
             <div class="vx-rules">
@@ -389,5 +339,5 @@
         faucetUrl: @json(URL::to('/').'/process-veyrix-mock-usdt-faucet')
     };
 </script>
-<script src="{{ URL::to('/') }}/assets/js/users/veyrix-slot.0.1.js?v=7"></script>
+<script src="{{ URL::to('/') }}/assets/js/users/veyrix-slot.0.1.js?v=10"></script>
 @endsection

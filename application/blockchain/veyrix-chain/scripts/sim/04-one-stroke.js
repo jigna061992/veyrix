@@ -5,7 +5,8 @@ module.exports = async function () {
   console.log('\n=== 04 One Stroke ===');
   const ctx = await h.deploy();
   const { core, company } = ctx;
-  await h.toNextDay(60);
+  // start on a Monday so the days below never cross a week close (lottery would pay X too)
+  await h.toNextWeek(60);
 
   const X = await h.register(ctx, company, 'X');
   const rc = await h.buyOneStroke(ctx, X);

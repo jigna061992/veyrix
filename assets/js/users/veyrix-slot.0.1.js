@@ -174,7 +174,9 @@
     var box = "#vxConfirmModal";
     var amount = selected.amount;
     var balance = Number(cfg.balance || 0);
-    var direct = amount * Number(cfg.directPercent || 0) / 100;
+    var place0 = cfg.placement && Number(cfg.placement.slot) === Number(selected.slot) ? cfg.placement : null;
+    // the 40% always goes to the member's own sponsor, also on spillover; 0 only without a sponsor
+    var direct = place0 && place0.sponsorPaid === false ? 0 : amount * Number(cfg.directPercent || 0) / 100;
     var paidOut = direct;
 
     setText(box, "slot", selected.slot);
@@ -183,8 +185,8 @@
     setText(box, "balance", money(balance));
     setText(box, "after", money(Math.max(0, balance - amount)));
     setText(box, "direct", money(direct));
-    // Levels 1-4 go to the 4 IDs above the spot this ID gets in the shared
-    // tree (server preview). A level with no ID above goes to company.
+    // Only the tree owner gets the level % of the place (server preview);
+    // the other levels -> company.
     var place = cfg.placement && Number(cfg.placement.slot) === Number(selected.slot) ? cfg.placement : null;
     var receivers = (place && place.receivers) || {};
     $.each(cfg.levelPercents || {}, function (lvl, pct) {

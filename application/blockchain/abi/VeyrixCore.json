@@ -2,15 +2,15 @@
   "contract": "VeyrixCore",
   "network": "bscTestnet",
   "chainId": 97,
-  "address": "0x20C78208E665997222A9D3155c7aFD276D860833",
-  "deployBlock": 149183750,
-  "deployTx": "0x1799c8220046398fc53b498ac22a4f8b2d40682f329b7806defac8d23e06b7a7",
+  "address": "0x350F5Dd26D828d08863eC8D84a6B084043337CD5",
+  "deployBlock": 149363167,
+  "deployTx": "0x1205fb02f460e22f90744408ffc16d15b9ae5f20aca84fd8b1592002c081a4f7",
   "usdt": "0x65100813fEB38174Fd26457BbD13dc75D5E5D74c",
   "usdtDecimals": 18,
   "company": "0xCCF83ec48aebe0E3FC89a7F8D6fD3C4377c3f772",
   "deployer": "0x16F295d7D4547516C07d79eA9d529A0CDeEce798",
-  "deployedAt": "2026-12-18T11:14:26.585Z",
-  "explorer": "https://testnet.bscscan.com/address/0x20C78208E665997222A9D3155c7aFD276D860833",
+  "deployedAt": "2026-12-19T09:42:37.923Z",
+  "explorer": "https://testnet.bscscan.com/address/0x350F5Dd26D828d08863eC8D84a6B084043337CD5",
   "abi": [
     {
       "inputs": [
@@ -96,27 +96,27 @@
         },
         {
           "indexed": false,
+          "internalType": "uint32",
+          "name": "tree",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
           "internalType": "uint16",
-          "name": "cycle",
+          "name": "treeCycle",
           "type": "uint16"
         },
         {
           "indexed": false,
-          "internalType": "uint32",
-          "name": "top",
-          "type": "uint32"
+          "internalType": "uint8",
+          "name": "place",
+          "type": "uint8"
         },
         {
           "indexed": false,
-          "internalType": "uint32",
-          "name": "parent",
-          "type": "uint32"
-        },
-        {
-          "indexed": false,
-          "internalType": "uint32",
-          "name": "index",
-          "type": "uint32"
+          "internalType": "bool",
+          "name": "direct",
+          "type": "bool"
         },
         {
           "indexed": false,
@@ -232,6 +232,67 @@
         }
       ],
       "name": "RebirthFunded",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint32",
+          "name": "id",
+          "type": "uint32"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "owner",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "slot",
+          "type": "uint8"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint16",
+          "name": "cycle",
+          "type": "uint16"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "value",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint32",
+          "name": "tree",
+          "type": "uint32"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint16",
+          "name": "treeCycle",
+          "type": "uint16"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "place",
+          "type": "uint8"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "direct",
+          "type": "bool"
+        }
+      ],
+      "name": "Reborn",
       "type": "event"
     },
     {
@@ -397,7 +458,7 @@
     },
     {
       "inputs": [],
-      "name": "REBIRTH_FROM_L4",
+      "name": "REBIRTH_FROM_PLACE",
       "outputs": [
         {
           "internalType": "uint256",
@@ -581,18 +642,13 @@
             },
             {
               "internalType": "uint32",
-              "name": "top",
+              "name": "tree",
               "type": "uint32"
             },
             {
-              "internalType": "uint32",
-              "name": "parent",
-              "type": "uint32"
-            },
-            {
-              "internalType": "uint32",
-              "name": "index",
-              "type": "uint32"
+              "internalType": "uint16",
+              "name": "treeCycle",
+              "type": "uint16"
             },
             {
               "internalType": "uint8",
@@ -601,12 +657,12 @@
             },
             {
               "internalType": "uint8",
-              "name": "filled",
+              "name": "place",
               "type": "uint8"
             },
             {
               "internalType": "uint8",
-              "name": "l4",
+              "name": "filled",
               "type": "uint8"
             },
             {
@@ -897,19 +953,6 @@
       "type": "function"
     },
     {
-      "inputs": [],
-      "name": "rebirthHead",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "",
-          "type": "uint256"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
       "inputs": [
         {
           "internalType": "address",
@@ -1087,32 +1130,13 @@
       "inputs": [
         {
           "internalType": "uint32",
-          "name": "top",
+          "name": "id",
           "type": "uint32"
         },
         {
-          "internalType": "uint256",
-          "name": "index",
-          "type": "uint256"
-        }
-      ],
-      "name": "treeAt",
-      "outputs": [
-        {
-          "internalType": "uint32",
-          "name": "",
-          "type": "uint32"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "uint32",
-          "name": "id",
-          "type": "uint32"
+          "internalType": "uint16",
+          "name": "cycle",
+          "type": "uint16"
         }
       ],
       "name": "treeOf",
@@ -1121,25 +1145,6 @@
           "internalType": "uint32[30]",
           "name": "out",
           "type": "uint32[30]"
-        }
-      ],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
-          "internalType": "uint32",
-          "name": "top",
-          "type": "uint32"
-        }
-      ],
-      "name": "treeSize",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "",
-          "type": "uint256"
         }
       ],
       "stateMutability": "view",

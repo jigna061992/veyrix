@@ -1,101 +1,94 @@
-// 02 — SHARED tree (client decision 2026-12-18): a new ID goes to the first
-//      empty spot of the tree, top -> bottom, left -> right, whoever the sponsor is.
-//      Levels = the 4 IDs above in the tree. 77.5% per purchase.
-//      Sponsor without the slot -> the nearest upline that has it.
+// 02 — OWN tree (client decision 2026-12-19): every member's tree holds its own
+//      directs (+ spillover), left to right. ONLY the tree owner earns:
+//      level % of its place; the 40% ALWAYS goes to the buyer's original sponsor
+//      (also on spillover: sponsor lacks the slot -> upline's tree gets only the
+//      level %, the sponsor still gets the 40%). The members on
+//      the places above earn nothing; nothing from the trees of one's directs.
 const h = require('../lib/helpers');
 
 module.exports = async function () {
-  console.log('\n=== 02 shared tree / levels / 77.5% / sponsor without slot ===');
+  console.log('\n=== 02 own tree / levels inside one tree / spillover ===');
   const ctx = await h.deploy();
   const { core, company } = ctx;
   const nodeOf = async (w, slot = 1) => core.activeNode(w.address, slot);
   const owner = async (id) => (id === 0n ? '--' : h.name(ctx, (await core.getId(id)).owner));
-  const row = async (w, n, slot = 1) => (await Promise.all((await core.treeOf(await nodeOf(w, slot))).slice(0, n).map(owner))).join(' ');
-  const levelLine = (rc) => h.payouts(ctx, rc).filter((x) => x.kind === 2).map((x) => h.name(ctx, x.to) + ':L' + x.level).join(' ');
+  const row = async (w, n, round = 1, slot = 1) => (await Promise.all((await core.treeOf(await nodeOf(w, slot), round)).slice(0, n).map(owner))).join(' ');
+  const levels = (rc) => h.payouts(ctx, rc).filter((x) => x.kind === 2).map((x) => h.name(ctx, x.to) + ':L' + x.level).join(' ');
+  const directTo = (rc) => h.payouts(ctx, rc).filter((x) => x.kind === 1).map((x) => h.name(ctx, x.to)).join(' ');
 
-  // Root (company has no Slot 1 -> Root starts the tree, like on testnet)
+  // Root: company has no Slot 1 -> Root sits in no tree (like on testnet)
   const Root = await h.join(ctx, company, 'Root');
-  const r = await core.getId(await nodeOf(Root));
-  h.ok(r.top === (await nodeOf(Root)) && r.index === 0n && r.parent === 0n, 'Root Slot 1 ID is the top of the tree');
+  h.ok((await core.getId(await nodeOf(Root))).tree === 0n, 'Root Slot 1 ID sits in no tree (company has no Slot 1)');
 
-  // aa3f = Root's direct -> Root Level 1 LEFT
+  // Root's 1st direct -> Root Level 1 left: Root 40% + 2.5%
   const aa3f = await h.register(ctx, Root, 'aa3f');
   let rc = await h.buy(ctx, aa3f, 1);
-  let p = h.payouts(ctx, rc);
-  h.ok((await core.getId(await nodeOf(aa3f))).index === 1n, 'aa3f (Root direct) -> Root Level 1 left (index 1)');
-  h.ok(p.some((x) => x.kind === 1 && x.to === Root.address && x.gross === h.usd(ctx, 4)) && levelLine(rc) === 'Root:L1',
-    'Root gets 40% direct + 2.5% Level 1 from aa3f');
+  h.ok((await core.getId(await nodeOf(aa3f))).place === 1n && directTo(rc) === 'Root' && levels(rc) === 'Root:L1', 'direct 1 -> Root place 1 (L1 left): Root 40% + Level 1');
+  // Root's 2nd direct -> Level 1 right
+  const D2 = await h.register(ctx, Root, 'D2');
+  rc = await h.buy(ctx, D2, 1);
+  h.ok((await core.getId(await nodeOf(D2))).place === 2n && directTo(rc) === 'Root' && levels(rc) === 'Root:L1', 'direct 2 -> Root place 2 (L1 right): Root 40% + Level 1');
+  // Root's 3rd direct -> Level 2 left (under aa3f): Root 40% + 5%, aa3f nothing
+  const D3 = await h.register(ctx, Root, 'D3');
+  rc = await h.buy(ctx, D3, 1);
+  h.ok((await core.getId(await nodeOf(D3))).place === 3n, 'direct 3 -> Root place 3 (L2 left, under aa3f)');
+  h.ok(directTo(rc) === 'Root' && levels(rc) === 'Root:L2', 'direct 3: Root 40% + Level 2 5%; aa3f (place above) gets nothing');
 
-  // 96f6 = aa3f's direct -> Root Level 1 RIGHT (first empty spot of the tree)
+  // aa3f's direct -> aa3f's OWN tree place 1; Root gets nothing
   const x96f6 = await h.register(ctx, aa3f, '96f6');
   rc = await h.buy(ctx, x96f6, 1);
-  p = h.payouts(ctx, rc);
   const n96 = await core.getId(await nodeOf(x96f6));
-  h.ok(n96.index === 2n && n96.parent === (await nodeOf(Root)), "96f6 (aa3f's direct) -> Root Level 1 right (index 2), not under aa3f");
-  h.ok(p.some((x) => x.kind === 1 && x.to === aa3f.address && x.gross === h.usd(ctx, 4)), '40% direct of 96f6 -> its sponsor aa3f');
-  h.ok(levelLine(rc) === 'Root:L1', 'Root gets only Level 1 2.5% from 96f6 (not a direct); no Level 2 -> company');
-  h.ok((await row(Root, 2)) === 'aa3f 96f6', 'Root Level 1 is full: aa3f 96f6');
+  h.ok(n96.tree === (await nodeOf(aa3f)) && n96.place === 1n, "96f6 (aa3f's direct) -> aa3f's own tree, place 1");
+  h.ok(directTo(rc) === 'aa3f' && levels(rc) === 'aa3f:L1', '96f6: aa3f 40% + Level 1; Root gets nothing (direct of a direct)');
+  const all96 = h.payouts(ctx, rc).filter((x) => x.kind <= 2).reduce((s, x) => s + x.gross, 0n);
+  h.ok(all96 === h.usd(ctx, 4.25), 'only 42.5% paid to members; Level 2..4 (35%) -> company', h.fmt(ctx, all96));
+  h.ok((await row(Root, 3)) === 'aa3f D2 D3' && (await row(aa3f, 2)) === '96f6 --', "Root's tree = Root's directs only; aa3f's tree = aa3f's directs");
 
-  // next member (Root's direct) -> Root Level 2 leftmost (under aa3f): Root 40% + 5%, aa3f 2.5%
-  const m3 = await h.register(ctx, Root, 'm3');
-  rc = await h.buy(ctx, m3, 1);
-  p = h.payouts(ctx, rc);
-  h.ok((await core.getId(await nodeOf(m3))).index === 3n, 'm3 (Root direct) -> Root Level 2 leftmost (index 3)');
-  h.ok(p.some((x) => x.kind === 1 && x.to === Root.address) && levelLine(rc) === 'aa3f:L1 Root:L2', 'm3: Root 40% direct + Level 2 5%, aa3f Level 1 2.5%');
-
-  // next member (96f6's direct) -> Root Level 2 spot 2: Root only 5%
-  const m4 = await h.register(ctx, x96f6, 'm4');
-  rc = await h.buy(ctx, m4, 1);
-  p = h.payouts(ctx, rc);
-  h.ok((await core.getId(await nodeOf(m4))).index === 4n, "m4 (96f6's direct) -> Root Level 2 spot 2 (index 4)");
-  h.ok(p.some((x) => x.kind === 1 && x.to === x96f6.address) && levelLine(rc) === 'aa3f:L1 Root:L2', 'm4: 96f6 40% direct, aa3f Level 1, Root Level 2 (no 40%)');
-
-  // the same members are Level 1 of aa3f
-  h.ok((await row(aa3f, 2)) === 'm3 m4', "Root's Level 2 (under aa3f) = aa3f's own Level 1: m3 m4");
-
-  // fill Root Level 2..4 with mixed sponsors: indices 5..15
-  const spons = [Root, aa3f, x96f6, m3, m4];
-  const ms = [];
-  for (let i = 5; i <= 15; i++) ms.push(await h.join(ctx, spons[i % spons.length], 'm' + i));
-  console.log('  Root tree Level 1-3: ' + (await row(Root, 14)));
-  h.ok((await row(Root, 14)) === 'aa3f 96f6 m3 m4 m5 m6 m7 m8 m9 m10 m11 m12 m13 m14', 'Root Levels 1..3 filled top -> bottom, left -> right');
-
-  // index 15 = Root Level 4 spot 1: L1 index 7 (m7), L2 index 3 (m3), L3 index 1 (aa3f), L4 Root
-  const last = ms[ms.length - 1];
-  const ev = (await core.queryFilter(core.filters.IdCreated(await nodeOf(last)))).pop();
+  // fill Root's tree to place 15 with Root's directs
+  const ds = [aa3f, D2, D3];
+  for (let i = 4; i <= 15; i++) ds.push(await h.join(ctx, Root, 'd' + i));
+  console.log('  Root tree places 1-15: ' + (await row(Root, 15)));
+  const ev = (await core.queryFilter(core.filters.IdCreated(await nodeOf(ds[14])))).pop();
   const rc15 = await ev.getTransactionReceipt();
-  console.log('  m15 (index 15) level split: ' + levelLine(rc15));
-  h.ok(levelLine(rc15) === 'm7:L1 m3:L2 aa3f:L3 Root:L4', 'index 15: parent m7, then m3, aa3f, Root (Level 4 = 20%)');
-  const all = h.payouts(ctx, rc15).filter((x) => x.kind <= 2).reduce((s, x) => s + x.gross, 0n);
-  h.ok(all === h.usd(ctx, 7.75), 'a purchase with 4 uplines pays exactly 77.5%', h.fmt(ctx, all));
+  console.log('  place 15 (L4) level split: ' + levels(rc15));
+  h.ok(levels(rc15) === 'Root:L4', 'place 15: only Root, Level 4 20%; places 7 / 3 / 1 above get nothing');
+  const all15 = h.payouts(ctx, rc15).filter((x) => x.kind <= 2).reduce((s, x) => s + x.gross, 0n);
+  h.ok(all15 === h.usd(ctx, 6), 'a Level-4 direct pays 60% (40% + 20%) to Root only', h.fmt(ctx, all15));
+  const others = h.payouts(ctx, rc15).filter((x) => x.kind <= 2 && h.name(ctx, x.to) !== 'Root');
+  h.ok(others.length === 0, 'no member other than the tree owner earns from place 15');
 
-  // Root got exactly Level L % for each spot on its Level L (indices 1..15)
-  const levelOf = (i) => Math.floor(Math.log2(i + 1));
-  const rootLogs = await core.queryFilter(core.filters.Payout(Root.address, 2));
+  // Root got 40% + Level L % for each direct on Level L (places 1..15)
+  const levelOf = (p) => (p <= 2 ? 1 : p <= 6 ? 2 : p <= 14 ? 3 : 4);
+  const rootLevel = await core.queryFilter(core.filters.Payout(Root.address, 2));
+  const rootDirect = await core.queryFilter(core.filters.Payout(Root.address, 1));
   let bad = 0;
-  for (let i = 1; i <= 15; i++) {
-    const id = await core.treeAt(await nodeOf(Root), i);
-    const hit = rootLogs.find((l) => BigInt(l.args.ref) === id);
-    if (!hit || Number(hit.args.level) !== levelOf(i)) bad++;
+  const tree = await core.treeOf(await nodeOf(Root), 1);
+  for (let p = 1; p <= 15; p++) {
+    const id = tree[p - 1];
+    const lv = rootLevel.find((l) => BigInt(l.args.ref) === id);
+    const dr = rootDirect.find((l) => BigInt(l.args.ref) === id);
+    if (!lv || Number(lv.args.level) !== levelOf(p) || !dr) bad++;
   }
-  h.ok(bad === 0, 'Root got the Level-L % for every spot of its Level L (indices 1..15)');
-  const rn = await core.getId(await nodeOf(Root));
-  h.ok(rn.filled === 15n && rn.l4 === 1n, 'Root counts 15 of 30 spots filled, 1 on Level 4');
+  h.ok(bad === 0, 'Root got 40% + the Level-L % for every direct on Level L (places 1..15)');
 
-  // Slot 2: sponsor (and its upline) without Slot 2 -> nearest upline that has it
-  await h.buy(ctx, Root, 2); // Root Slot 2 = top (company has no Slot 2)
-  await h.buy(ctx, x96f6, 2); // 96f6 -> aa3f has no Slot 2 -> Root's Slot 2 tree
+  // spillover: aa3f has no Slot 2 -> 96f6's Slot 2 goes to Root's Slot 2 tree; the 40% still goes to aa3f (sponsor)
+  await h.buy(ctx, Root, 2);
+  const c0 = await h.bal(ctx, company);
+  rc = await h.buy(ctx, x96f6, 2);
+  // $20: aa3f 40% (8, fee 0.4 -> company), Root Level 1 2.5% (0.5, fee 0.025 -> company), pools 1.9
+  //      company = 20 - 8 - 0.5 - 1.9 + 0.4 + 0.025 = 10.025
+  h.ok((await h.bal(ctx, company)) - c0 === h.usd(ctx, 10.025), 'spillover: company gets only the unpaid levels (L2..L4 7) + 13% (2.6) + fees (0.425) = 10.025 of 20', h.fmt(ctx, (await h.bal(ctx, company)) - c0));
   const s2 = await core.getId(await nodeOf(x96f6, 2));
-  h.ok(s2.top === (await nodeOf(Root, 2)) && s2.index === 1n, "96f6 Slot 2: sponsor aa3f has no Slot 2 -> Root's Slot 2 tree, index 1");
-  await h.buy(ctx, aa3f, 2);
-  h.ok((await core.getId(await nodeOf(aa3f, 2))).index === 2n, 'aa3f Slot 2 -> Root Slot 2 tree index 2');
-  await h.buy(ctx, m4, 2);
-  const m4s2 = await core.getId(await nodeOf(m4, 2));
-  h.ok(m4s2.top === (await nodeOf(Root, 2)) && m4s2.index === 3n, "m4 Slot 2 (sponsor 96f6 has Slot 2) -> first empty spot of that tree (index 3)");
-
-  // a member with no upline holding the slot starts its own tree
-  const Y = await h.join(ctx, company, 'Y');
-  const y = await core.getId(await nodeOf(Y));
-  h.ok(y.top === (await nodeOf(Y)) && y.index === 0n, 'company direct while company has no Slot 1 -> starts a new tree');
+  const evS = h.events(ctx, rc, 'IdCreated')[0];
+  h.ok(s2.tree === (await nodeOf(Root, 2)) && s2.place === 1n && evS.direct === false, "96f6 Slot 2: sponsor aa3f lacks Slot 2 -> Root's Slot 2 tree place 1 (spillover)");
+  h.ok(directTo(rc) === h.name(ctx, aa3f.address) && levels(rc) === 'Root:L1', 'spillover: 40% to the original sponsor aa3f (no Slot 2), Root (tree owner) gets only Level 1 2.5%');
+  const rcS2 = await h.buy(ctx, D2, 2); // D2's sponsor Root has Slot 2 -> direct again
+  h.ok(directTo(rcS2) === 'Root' && levels(rcS2) === 'Root:L1', "D2 Slot 2 (Root's direct) -> Root 40% + Level 1");
+  // spillover on Level 2 (place 3, under 96f6): Root Level 2 5% only, 96f6 nothing, 40% to aa3f
+  const y = await h.join(ctx, aa3f, 'y'); // Slot 1 -> aa3f's tree
+  rc = await h.buy(ctx, y, 2);
+  const yS2 = await core.getId(await nodeOf(y, 2));
+  h.ok(yS2.tree === (await nodeOf(Root, 2)) && yS2.place === 3n, "y Slot 2 (aa3f's direct, aa3f lacks Slot 2) -> Root's Slot 2 tree place 3 (under 96f6)");
+  h.ok(directTo(rc) === h.name(ctx, aa3f.address) && levels(rc) === 'Root:L2', 'spillover on Level 2: Root gets only Level 2 5%; 96f6 above gets nothing; 40% to aa3f');
   await h.solvent(ctx, 'end of 02');
 };
